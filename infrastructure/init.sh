@@ -1,0 +1,11 @@
+#!/bin/sh
+set -eu
+psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d postgres \
+  -v app="$APP_PASSWORD" -v identity="$IDENTITY_PASSWORD" <<'SQL'
+CREATE ROLE voyara LOGIN PASSWORD :'app';
+CREATE ROLE identity LOGIN PASSWORD :'identity';
+CREATE DATABASE voyara OWNER voyara;
+CREATE DATABASE identity OWNER identity;
+REVOKE CONNECT ON DATABASE voyara FROM PUBLIC;
+REVOKE CONNECT ON DATABASE identity FROM PUBLIC;
+SQL

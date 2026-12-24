@@ -1,0 +1,14 @@
+{
+  "realm": "voyara",
+  "displayName": "Voyara",
+  "enabled": true,
+  "registrationAllowed": false,
+  "verifyEmail": true,
+  "bruteForceProtected": true,
+  "smtpServer": {
+    "host": "mail",
+    "port": "1025",
+    "from": "hello@voyara.test",
+    "fromDisplayName": "Voyara"
+  }
+}

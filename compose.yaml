@@ -1,0 +1,46 @@
+name: voyara
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: local_owner
+      POSTGRES_PASSWORD: ${DB_ROOT_PASSWORD:?Run npm run setup}
+      APP_PASSWORD: ${APP_PASSWORD:?Run npm run setup}
+      IDENTITY_PASSWORD: ${IDENTITY_PASSWORD:?Run npm run setup}
+    ports: ["127.0.0.1:5432:5432"]
+    volumes:
+      - data:/var/lib/postgresql/data
+      - ./infrastructure/init.sh:/docker-entrypoint-initdb.d/init.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U local_owner -d postgres"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  mail:
+    image: axllent/mailpit:v1.35.1
+    ports: ["127.0.0.1:8025:8025"]
+  identity:
+    image: quay.io/keycloak/keycloak:26.8.4
+    command: ["start-dev", "--import-realm"]
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://db:5432/identity
+      KC_DB_USERNAME: identity
+      KC_DB_PASSWORD: ${IDENTITY_PASSWORD:?Run npm run setup}
+      KC_BOOTSTRAP_ADMIN_USERNAME: local_operator
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_PASSWORD:?Run npm run setup}
+      KC_HOSTNAME: http://127.0.0.1:8080
+      KC_HEALTH_ENABLED: "true"
+    ports: ["127.0.0.1:8080:8080"]
+    volumes:
+      - ./infrastructure/voyara-realm.json:/opt/keycloak/data/import/voyara-realm.json:ro
+    healthcheck:
+      test: ["CMD-SHELL", "bash -ec 'exec 3<>/dev/tcp/localhost/9000; printf \"GET /health/ready HTTP/1.0\\r\\n\\r\\n\" >&3; grep -q \"200 OK\" <&3'"]
+      interval: 5s
+      timeout: 4s
+      retries: 35
+volumes:
+  data:
