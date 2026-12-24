@@ -37,6 +37,7 @@ services:
     ports: ["127.0.0.1:8080:8080"]
     volumes:
       - ./infrastructure/voyara-realm.json:/opt/keycloak/data/import/voyara-realm.json:ro
+      - ./infrastructure/theme:/opt/keycloak/themes/voyara:ro
     healthcheck:
       test: ["CMD-SHELL", "bash -ec 'exec 3<>/dev/tcp/localhost/9000; printf \"GET /health/ready HTTP/1.0\\r\\n\\r\\n\" >&3; grep -q \"200 OK\" <&3'"]
       interval: 5s

@@ -435,3 +435,91 @@ input::placeholder {
   color: var(--muted);
   opacity: 1;
 }
+.signin {
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  padding: 10px 15px;
+  border-radius: 24px;
+  background: var(--ink);
+  color: var(--bg);
+}
+.portal {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-height: 100svh;
+  background: #fff;
+  color: #16171b;
+  padding: 20px;
+  gap: 2vw;
+  font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+}
+.portal section {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 4vh 5vw;
+}
+.portal section > div {
+  margin: 60px 0;
+  animation: arrive 0.5s ease-out;
+  max-width: 420px;
+}
+.portal h1 {
+  font-size: clamp(36px, 4.3vw, 68px);
+  letter-spacing: -0.055em;
+  line-height: 1.06;
+  margin: 22px 0;
+}
+.portal p {
+  font-size: 18px;
+  opacity: 0.78;
+  margin: 20px 0 30px;
+  overflow-wrap: anywhere;
+}
+.portal .primary {
+  background: #0069db;
+  color: white;
+  width: 100%;
+  justify-content: center;
+  margin: 22px 0;
+}
+.portal a:not(.brand, .primary),
+.portal button {
+  color: #0670df;
+  font-weight: 500;
+}
+.photo {
+  background: url("/travel/1476514525535-07fb3b4ae5f1.jpg") center/cover;
+  border-radius: 30px;
+}
+.photo.city {
+  background-image: url("/travel/1493976040374-85c8e12f0c0e.jpg");
+}
+@media (max-width: 760px) {
+  .portal {
+    grid-template-columns: 1fr;
+  }
+  .photo {
+    display: none;
+  }
+  .actions {
+    gap: 0;
+  }
+  .signin {
+    padding: 9px;
+  }
+  .brand {
+    font-size: 21px;
+  }
+}
+@media (prefers-color-scheme: dark) {
+  .portal {
+    background: #101113;
+    color: white;
+  }
+  .portal a:not(.brand, .primary),
+  .portal button {
+    color: #78baff;
+  }
+}

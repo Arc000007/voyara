@@ -126,6 +126,9 @@ export default function Landing() {
           </a>
         </nav>
         <div className="actions">
+          <a className="signin" href="/login">
+            Sign in
+          </a>
           <button
             aria-label="Search destinations"
             onClick={() => {

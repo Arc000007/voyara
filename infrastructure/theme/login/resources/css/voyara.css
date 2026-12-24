@@ -1,0 +1,25 @@
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(145deg,#edf5ff,#fbfbfd 52%,#e8ecf3);color:#191b20;font:16px/1.45 -apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;display:grid;place-items:center;min-height:100svh;padding:24px 16px;--panel:#ffffffee;--line:#d5d9e0;--blue:#0065d7}
+.login-pf-page{width:min(100%,448px);min-width:0}
+#kc-header{text-align:center;font-weight:700;font-size:26px;letter-spacing:-1px;margin-bottom:22px}
+#kc-header-wrapper:before{content:"➤";display:inline-block;transform:rotate(-45deg);margin-right:9px;color:var(--blue)}
+.card-pf{background:var(--panel);border-radius:28px;padding:clamp(20px,5vw,38px);box-shadow:0 22px 70px #14235012;border:1px solid #79869721;overflow-wrap:anywhere}
+h1{font-size:29px;line-height:1.15;letter-spacing:-1px;margin:0 0 24px;text-align:center}
+a{color:var(--blue);text-decoration:none;font-weight:500}
+a:hover{text-decoration:underline}
+label{font-size:14px;font-weight:550}
+.form-group,#kc-info,#kc-form-buttons,#kc-registration,.alert{margin-top:16px}
+input:not([type=checkbox],[type=radio]),select,button{font:inherit;color:inherit;border:1px solid var(--line);border-radius:12px;background:transparent;padding:13px;width:100%;margin-top:6px}
+input[type=submit],button[type=submit],.btn-primary{cursor:pointer!important;background:#0670e4!important;color:white!important;border:none!important;border-radius:24px!important;font-weight:600!important}
+button[data-password-toggle]{display:none}
+#kc-form-options,.login-pf-settings,#kc-info,#kc-registration,.instruction,.alert{font-size:14px}
+#kc-info,#kc-registration{text-align:center}
+#kc-form-options{margin-bottom:8px}
+.pf-c-form__helper-text,.kc-feedback-text,[id^=input-error],.alert-error{color:#c53138;font-size:14px}
+img{max-width:100%;height:auto}
+ol{padding-left:20px}
+@media(prefers-color-scheme:dark){body{background:#111317;color:#f8f9fa;--panel:#202329;--line:#555963;--blue:#77b4ff}.alert-error,[id^=input-error]{color:#ff9999}}
+@media(prefers-reduced-motion:no-preference){.card-pf{animation:enter .4s ease-out}@keyframes enter{from{opacity:0;transform:translateY(10px)}}}
+html,html.login-pf{background:none!important}
+body.login-pf,html.login-pf body{background:linear-gradient(135deg,#edf4ff,#fafbfd,#e4edfa)!important}
+@media(prefers-color-scheme:dark){html.login-pf body{background:#111317!important}}
