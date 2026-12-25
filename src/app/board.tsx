@@ -1,3 +1,5 @@
+import Assistant from "./intelligence/assistant";
+import { Sparkles } from "lucide-react";
 import { Stays, Bookings } from "./stays";
 import { Hotel, BedDouble, BookOpenCheck } from "lucide-react";
 import { redirect } from "next/navigation";
@@ -36,6 +38,7 @@ export type Props = {
   }>;
 };
 const tabs = {
+  Intelligence: Sparkles,
   Hotels: Hotel,
   Stays: BedDouble,
   Bookings: BookOpenCheck,
@@ -88,6 +91,7 @@ export async function Board({
   const links: Tab[] = admin
     ? [
         "Overview",
+        "Intelligence",
         "Hotels",
         "Bookings",
         "Travellers",
@@ -97,6 +101,7 @@ export async function Board({
       ]
     : [
         "Overview",
+        "Intelligence",
         "Stays",
         "Bookings",
         "Trips",
@@ -237,6 +242,7 @@ export async function Board({
           </a>
         </div>
         <h1>{home ? (admin ? "Operations" : "Hello, " + display) : tab}</h1>
+        {tab === "Intelligence" && <Assistant admin={admin} />}
         {params.message && (
           <p className="feedback" role="status">
             {params.message}

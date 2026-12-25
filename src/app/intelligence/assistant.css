@@ -1,0 +1,172 @@
+.intel {
+  max-width: 980px;
+  margin: auto;
+}
+.intel .engine,
+.intel .engine span,
+.intel .compose,
+.intel .filters,
+.intel .suggestions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.intel .engine span {
+  font-weight: 650;
+  font-size: 18px;
+  letter-spacing: -0.04em;
+  margin-right: auto;
+}
+.intel svg {
+  color: var(--accent);
+}
+.board .intel .engine select {
+  width: fit-content;
+  border-radius: 30px;
+  font-size: 14px;
+  padding-inline: 14px;
+}
+.intel .greeting {
+  text-align: center;
+  padding: 60px 0 44px;
+}
+.intel .greeting > div:first-child {
+  margin: auto;
+  width: 70px;
+  padding: 16px;
+  border-radius: 22px;
+  background: linear-gradient(145deg, #97dbff, #0675ee 55%, #8547ee);
+  box-shadow: 0 12px 38px #4272fa3d;
+}
+.intel .greeting > div:first-child svg {
+  width: 38px;
+  height: 38px;
+  color: white;
+}
+.board .intel h2 {
+  justify-content: center;
+  margin: 26px 0 10px;
+  font-size: clamp(26px, 4vw, 44px);
+}
+.intel .suggestions {
+  margin: 32px auto 0;
+  max-width: 725px;
+}
+.intel .suggestions button {
+  background: var(--bg);
+  border-radius: 16px;
+  gap: 10px;
+  padding: 20px 12px;
+  font-weight: 550;
+  flex: 1;
+}
+.intel .suggestions button:hover {
+  background: var(--ice);
+}
+.intel .suggestions svg:last-child {
+  width: 15px;
+}
+.board .intel form {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  padding: 6px 16px 14px;
+  display: block;
+}
+.board .intel form details {
+  border: 0;
+  padding: 0;
+}
+.intel summary svg {
+  display: inline;
+  vertical-align: middle;
+  margin-right: 6px;
+}
+.intel .filters {
+  flex-wrap: wrap;
+  padding: 12px 0;
+}
+.board .intel .compose textarea {
+  border: 0;
+  resize: vertical;
+  min-height: 54px;
+}
+.board .intel .compose button {
+  border-radius: 50%;
+  padding: 12px;
+}
+.intel .compose svg {
+  color: white;
+}
+.intel button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.intel .exchange {
+  margin: 24px auto;
+  max-width: 790px;
+}
+.intel .bubble {
+  padding: 14px 20px;
+  background: var(--ice);
+  border-radius: 18px 18px 3px 18px;
+  margin: 18px 0 20px auto;
+  width: fit-content;
+  max-width: 88%;
+}
+.board .intel .exchange p {
+  color: var(--ink);
+  font-size: 17px;
+  line-height: 1.65;
+}
+.intel .offer {
+  background: var(--bg);
+  border-radius: 14px;
+  display: block;
+  padding: 16px;
+  margin: 12px 0;
+}
+.intel .offer b {
+  display: block;
+  color: var(--ink);
+}
+@media (max-width: 780px) {
+  .intel .suggestions {
+    flex-direction: column;
+  }
+  .intel .suggestions button {
+    width: 100%;
+    padding: 12px;
+  }
+  .intel .engine {
+    flex-wrap: wrap;
+    gap: 2px;
+  }
+  .intel .greeting {
+    padding: 30px 0 10px;
+  }
+  .board .intel .engine select {
+    padding: 6px;
+    font-size: 13px;
+  }
+  .board .intel .engine span {
+    font-size: 15px;
+  }
+  .board .intel section {
+    padding: 14px;
+  }
+  .board .intel form {
+    padding: 6px;
+  }
+  .intel .engine span svg {
+    display: none;
+  }
+}
+.board .intel .exchange form {
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+}
+.board .intel .exchange textarea {
+  min-height: 165px;
+}

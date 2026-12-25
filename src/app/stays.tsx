@@ -1,3 +1,4 @@
+import { availableRooms } from "./inventory";
 import { db } from "./identity";
 import { places, src } from "./places";
 import { nights, today, tomorrow, price } from "./dates";
@@ -213,12 +214,12 @@ export async function Stays({
   const rooms: Room[] = admin
     ? (await db.query('SELECT * FROM "Room" ORDER BY label')).rows
     : valid
-      ? (
-          await db.query(
-            `SELECT r.*,NOT EXISTS(SELECT 1 FROM "Booking" b WHERE b.room=r.id AND b.status IN ('Confirmed','Checked in') AND b.arrival<$2 AND b.departure>$1) AS available FROM "Room" r WHERE active AND capacity>=$3 AND rate<=$4 ORDER BY rate`,
-            [arrival, departure, guests, Number(budget) || 1000000],
-          )
-        ).rows
+      ? await availableRooms(
+          arrival,
+          departure,
+          guests,
+          Number(budget) || 1000000,
+        )
       : [];
   const matches = hotels.filter(
     (h) =>

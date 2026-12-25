@@ -1,5 +1,19 @@
 name: voyara
 services:
+  vectors:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_PASSWORD: ${VECTOR_PASSWORD:?Run npm run setup}
+      POSTGRES_DB: knowledge
+    ports: ["127.0.0.1:5434:5432"]
+    volumes:
+      - knowledge:/var/lib/postgresql/data
+      - ./infrastructure/knowledge.sql:/docker-entrypoint-initdb.d/knowledge.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d knowledge"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
   db:
     image: postgres:17-alpine
     environment:
@@ -45,3 +59,4 @@ services:
       retries: 35
 volumes:
   data:
+  knowledge:
