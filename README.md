@@ -37,3 +37,11 @@ Use the signed-in Dashboard link to open your role’s workspace. Guest favourit
 The operator workspace manages traveller access to Voyara only. Suspending or revoking sessions invalidates app cookies on the next protected request. It does not change the underlying Keycloak account. Activity history shows the most recent 100 operations. Use separate browser profiles to operate both roles simultaneously.
 
 Run node scripts/dashboard-test.mjs against a disposable local database with the server running. It creates temporary session fixtures and removes their account records on exit. Run node scripts/auth-test.mjs independently for the real sign-in flows.
+
+## Stays and reservations
+
+Open /discover or choose a destination card. Directory entries link to the official [Aman Kyoto](https://www.aman.com/resorts/aman-kyoto), [Ritz Paris](https://www.ritzparis.com/), [Four Seasons Sayan](https://www.fourseasons.com/sayan/), [Hotel Marina Piccola](https://www.hotelmarinapiccola.com/en/) and [Hotel Pragser Wildsee](https://www.lagodibraies.com/en/) pages. These are references only. The photographs show destinations. There is no supplier feed, external dispatch, payment capture or partnership.
+
+An admin can create an authorised local listing in Hotels, add individually numbered rooms with integer INR rates and publish it. A traveller can search Stays by destination, keyword, dates, capacity and nightly budget, review the total and reserve one room. The database holds inventory over half-open calendar dates. Charges are payable at the property outside the app. Dates use India time throughout this development build, even for international listings. Changes preserve the original nightly rate. Travellers can change or cancel confirmed reservations through the arrival date. Admins can cancel confirmed stays, check in during the stay and mark checked-in stays complete. Pausing rooms and archiving listings blocks new sales while retaining existing reservations.
+
+Run node scripts/booking-test.mjs with services and the built app running. Temporary listings and users are isolated by random IDs and cleaned up. PostgreSQL needs the btree_gist extension for the overlap constraint. See [the proposed local AI assistant](docs/ai-roadmap.md).

@@ -31,6 +31,7 @@ model User {
   name            String        @default("")
   saved           String[]      @default([])
   trips           Trip[]
+  bookings        Booking[]
   tickets         Ticket[]
   events          Event[]
   contacts        Contact[]
@@ -89,4 +90,47 @@ model Event {
   created DateTime @default(now())
 
   @@index([owner])
+}
+
+model Hotel {
+  id          String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name        String
+  destination String
+  address     String
+  description String
+  website     String?
+  published   Boolean @default(false)
+  rooms       Room[]
+
+  @@unique([destination, name])
+}
+
+model Room {
+  id       String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hotel    String    @db.Uuid
+  property Hotel     @relation(fields: [hotel], references: [id])
+  label    String
+  capacity Int
+  rate     Int
+  active   Boolean   @default(true)
+  bookings Booking[]
+
+  @@unique([hotel, label])
+}
+
+model Booking {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  owner     String   @db.Uuid
+  user      User     @relation(fields: [owner], references: [id], onDelete: Cascade)
+  room      String   @db.Uuid
+  unit      Room     @relation(fields: [room], references: [id])
+  arrival   DateTime @db.Date
+  departure DateTime @db.Date
+  guests    Int
+  rate      Int
+  status    String   @default("Confirmed")
+  created   DateTime @default(now())
+
+  @@index([owner])
+  @@index([room, arrival, departure])
 }

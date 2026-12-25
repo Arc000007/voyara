@@ -1,0 +1,186 @@
+import "dotenv/config";
+import { chromium } from "playwright";
+import { Pool } from "pg";
+import { randomUUID, createHash } from "node:crypto";
+import assert from "node:assert/strict";
+const origin = "http://127.0.0.1:3000";
+const pg = new Pool({ connectionString: process.env.DATABASE_URL });
+const browser = await chromium.launch({ channel: "chrome" });
+const ids = [];
+async function fixture(role, name) {
+  const id = randomUUID(),
+    token = randomUUID();
+  const digest = createHash("sha256").update(token).digest("hex");
+  await pg.query(
+    `INSERT INTO "User"(id,"identitySubject",email,role,status,name,"updatedAt") VALUES($1,$2,$3,$4,'ACTIVE',$5,now())`,
+    [id, "test:" + id, name + id.slice(0, 6) + "@voyara.test", role, name],
+  );
+  ids.push(id);
+  await pg.query(
+    `INSERT INTO "Session"(digest,"userId","idToken",expires) VALUES($1,$2,'fixture',now()+interval '10 minutes')`,
+    [digest, id],
+  );
+  const page = await browser.newPage({
+    viewport: { width: 1366, height: 900 },
+    reducedMotion: "reduce",
+  });
+  page.setDefaultTimeout(4500);
+  await page
+    .context()
+    .addCookies([{ url: origin, name: "voyara", value: token }]);
+  return page;
+}
+const click = (p, name) => p.getByRole("button", { name, exact: true }).click();
+const fill = (p, name, value) =>
+  p
+    .locator('[name="' + name + '"]:visible')
+    .first()
+    .fill(value);
+const check = async (p, text) =>
+  p.getByText(text, { exact: false }).first().waitFor();
+async function shot(p, name) {
+  await p.screenshot({ path: "preview-" + name + ".png", fullPage: true });
+  assert.ok(
+    await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+  );
+}
+const hotel = "Workflow test " + randomUUID().slice(0, 8);
+const stays =
+  origin +
+  "/dashboard?section=Stays&destination=Kyoto&q=" +
+  encodeURIComponent(hotel);
+const post = (p, form) =>
+  p.request.post(origin + "/reservations", {
+    form,
+    headers: { origin },
+    maxRedirects: 0,
+  });
+const day = (n) =>
+  new Date(Date.now() + (n * 24 + 5.5) * 3600000).toISOString().slice(0, 10);
+try {
+  const a = await fixture("ADMIN", "Operator"),
+    p = await fixture("USER", "Traveller"),
+    other = await fixture("USER", "Second");
+  await a.goto(origin + "/admin/dashboard?section=Hotels");
+  await fill(a, "name", hotel);
+  await a
+    .locator('form[method="post"] select[name=destination]')
+    .selectOption("Kyoto");
+  await fill(a, "address", "Temporary local test inventory");
+  await fill(a, "description", "Test suite · Balcony");
+  await click(a, "Save property");
+  await check(a, "Property saved");
+  const property = a.locator("section").filter({ hasText: hotel }).last();
+  await property.getByText("Add room").click();
+  await property.locator("[name=label]").fill("Suite 1");
+  await property.locator("[name=capacity]").fill("2");
+  await property.locator("[name=rate]").fill("3900");
+  await property.getByText("Save room").click();
+  await check(a, "Room saved");
+  await property.getByText("Publish hotel").click();
+  await check(a, "Hotel published");
+  await shot(a, "hotels");
+  await property.getByText("Edit property").click();
+  await property.locator("textarea").fill("Test suite · Balcony and Wi-Fi");
+  await property.getByText("Save property").click();
+  await check(a, "Property saved");
+  await property.getByText(/Suite 1/).click();
+  await property.getByText("Pause room").click();
+  await check(a, "Availability updated");
+  await p.goto(stays);
+  await check(p, "No matching stays");
+  await property.getByText(/Suite 1/).click();
+  await property.getByText("Reopen room").click();
+  await check(a, "Availability updated");
+  const guest = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+  });
+  await guest.goto(origin + "/discover?destination=Kyoto");
+  await check(guest, "Aman Kyoto");
+  await guest.getByText(/Suite 1/).click();
+  await check(guest, "Traveller sign in to reserve");
+  await shot(guest, "discover");
+  await guest.close();
+  await p.goto(stays);
+  await p.getByText(/Suite 1/).click();
+  await shot(p, "stays");
+  await click(p, "Confirm reservation");
+  await check(p, "Reservation confirmed");
+  await p.reload();
+  await check(p, hotel);
+  await shot(p, "bookings");
+  const b = (await pg.query('SELECT * FROM "Booking" WHERE owner=$1', [ids[1]]))
+    .rows[0];
+  assert.equal(b.rate, 3900);
+  assert.equal(
+    (await post(other, { action: "cancel", id: b.id })).status(),
+    403,
+  );
+  assert.equal(
+    (await post(other, { action: "publish", id: b.room })).status(),
+    403,
+  );
+  await p.getByText("Change dates or guests").click();
+  await fill(p, "departure", day(2));
+  await click(p, "Update stay");
+  await check(p, "₹7,800");
+  await other.goto(stays);
+  await check(other, "No matching stays");
+  await p.getByText("Cancel reservation").click();
+  await click(p, "Confirm cancellation");
+  await check(p, "Reservation cancelled");
+  const form = {
+    action: "reserve",
+    id: b.room,
+    guests: "1",
+    arrival: day(0),
+    departure: day(1),
+    rate: "3900",
+  };
+  for (const patch of [{ guests: "3" }, { rate: "1" }, { arrival: day(2) }])
+    await post(p, { ...form, ...patch });
+  const count = async () =>
+    Number(
+      (
+        await pg.query(
+          `SELECT count(*) FROM "Booking" WHERE room=$1 AND status='Confirmed'`,
+          [b.room],
+        )
+      ).rows[0].count,
+    );
+  assert.equal(await count(), 0);
+  await Promise.all([post(p, form), post(other, form)]);
+  assert.equal(await count(), 1);
+  await post(p, { ...form, arrival: day(1), departure: day(2) });
+  assert.equal(await count(), 2);
+  await a.goto(
+    origin + "/admin/dashboard?section=Bookings&q=" + encodeURIComponent(hotel),
+  );
+  await click(a, "Check in guest");
+  await check(a, "Reservation checked in");
+  await a.goto(
+    origin + "/admin/dashboard?section=Bookings&q=" + encodeURIComponent(hotel),
+  );
+  await click(a, "Check out guest");
+  await check(a, "Reservation completed");
+  await p.setViewportSize({ width: 360, height: 740 });
+  await p.goto(origin + "/dashboard?section=Stays");
+  await shot(p, "directory");
+  await a.goto(origin + "/admin/dashboard?section=Hotels");
+  await property.getByText("Archive hotel").click();
+  await check(a, "Hotel archived");
+  await p.goto(stays);
+  await check(p, "No matching stays");
+  console.log(
+    "Hotel management, booking, ownership, pricing, availability, concurrency, check-in and checkout passed",
+  );
+} finally {
+  await browser.close();
+  await pg.query('DELETE FROM "User" WHERE id=ANY($1::uuid[])', [ids]);
+  await pg.query(
+    'DELETE FROM "Room" WHERE hotel IN (SELECT id FROM "Hotel" WHERE name=$1)',
+    [hotel],
+  );
+  await pg.query('DELETE FROM "Hotel" WHERE name=$1', [hotel]);
+  await pg.end();
+}

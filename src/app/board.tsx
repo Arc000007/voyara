@@ -1,3 +1,5 @@
+import { Stays, Bookings } from "./stays";
+import { Hotel, BedDouble, BookOpenCheck } from "lucide-react";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import {
@@ -27,9 +29,16 @@ export type Props = {
     q?: string;
     status?: string;
     destination?: string;
+    arrival?: string;
+    departure?: string;
+    guests?: string;
+    budget?: string;
   }>;
 };
 const tabs = {
+  Hotels: Hotel,
+  Stays: BedDouble,
+  Bookings: BookOpenCheck,
   Overview: House,
   Trips: CalendarDays,
   Saved: Heart,
@@ -77,8 +86,25 @@ export async function Board({
     redirect(admin ? "/admin/login" : "/login");
   const params = await searchParams;
   const links: Tab[] = admin
-    ? ["Overview", "Travellers", "Support", "Activity", "Account"]
-    : ["Overview", "Trips", "Saved", "Contacts", "Support", "Account"];
+    ? [
+        "Overview",
+        "Hotels",
+        "Bookings",
+        "Travellers",
+        "Support",
+        "Activity",
+        "Account",
+      ]
+    : [
+        "Overview",
+        "Stays",
+        "Bookings",
+        "Trips",
+        "Saved",
+        "Contacts",
+        "Support",
+        "Account",
+      ];
   const tab = links.find((t) => t === params.section) || "Overview";
   const home = tab === "Overview";
   const url = (t: Tab) => "?section=" + t;
@@ -161,6 +187,14 @@ export async function Board({
         v.toLowerCase().includes((params.q || "").toLowerCase()),
       ),
   );
+  const bookings = home
+    ? (
+        await db.query(
+          `SELECT count(*)::int AS total FROM "Booking" WHERE ($1 OR owner=$2) AND status IN ('Confirmed','Checked in') AND departure >= CURRENT_DATE`,
+          [admin, user.id],
+        )
+      ).rows[0].total
+    : 0;
   const display = user.name || user.email.split("@")[0];
   return (
     <div className="board">
@@ -208,6 +242,12 @@ export async function Board({
             {params.message}
           </p>
         )}
+        {(tab === "Stays" || tab === "Hotels") && (
+          <Stays admin={admin} params={params} />
+        )}
+        {tab === "Bookings" && (
+          <Bookings admin={admin} owner={user.id} params={params} />
+        )}
         {home && (
           <>
             {!admin && (
@@ -239,6 +279,17 @@ export async function Board({
                 </a>
               </div>
             )}
+            <section className="row">
+              <div>
+                <b>{bookings} current or upcoming reservations</b>
+                <p>
+                  <a href="?section=Bookings">Manage bookings →</a>
+                </p>
+              </div>
+              <a href={admin ? "?section=Hotels" : "?section=Stays"}>
+                {admin ? "Hotel inventory" : "Find a stay"} →
+              </a>
+            </section>
             <div className="metrics">
               {stats.map(([t, title, count]) => {
                 const Icon =

@@ -342,3 +342,61 @@
     font-size: clamp(10px, 3vw, 13px);
   }
 }
+.stays .property {
+  padding: 26px;
+  min-height: 215px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  margin-bottom: 20px;
+  border-radius: 18px;
+  color: white;
+  background-position: center;
+  background-size: cover;
+}
+.board .property h2 {
+  margin: 4px 0;
+  font-size: clamp(24px, 4vw, 44px);
+}
+.board .property small {
+  color: white;
+}
+.stays a svg,
+.stays summary svg {
+  display: inline-block;
+  vertical-align: middle;
+}
+.board .stays summary {
+  line-height: 1.8;
+}
+.board .stays button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.board .stays h2 {
+  margin-top: 8px;
+}
+.board .stays h3 {
+  font-weight: 650;
+  font-size: 22px;
+}
+.board .stays label {
+  min-width: 0;
+}
+@media (min-width: 781px) {
+  .board aside {
+    overflow: auto;
+  }
+  .board nav {
+    margin-top: 28px;
+  }
+}
+@media (min-width: 1100px) {
+  .board .stays form[method="get"] {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .board .stays form[method="get"] label:nth-of-type(2) {
+    grid-column: span 2;
+  }
+}

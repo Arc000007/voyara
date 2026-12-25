@@ -27,6 +27,7 @@ export default function Landing({
   const [slide, setSlide] = useState(0);
   const [saved, setSaved] = useState<string[]>(initial);
   const [onlySaved, filter] = useState(false);
+  const [category, choose] = useState("");
   const [query, search] = useState("");
   const [detail, select] = useState(0);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -79,6 +80,7 @@ export default function Landing({
   }
   function browse(favourites = false) {
     filter(favourites);
+    choose("");
     search("");
   }
   function open(i: number) {
@@ -88,6 +90,7 @@ export default function Landing({
   const current = slides[slide];
   const results = [1, 2, 3, 4, 0].filter(
     (i) =>
+      (!category || places[i][3] === category) &&
       (!onlySaved || saved.includes(places[i][0])) &&
       [0, 1, 3].some((k) =>
         places[i][k].toLowerCase().includes(query.trim().toLowerCase()),
@@ -217,6 +220,17 @@ export default function Landing({
                 : "Preferences are available for this visit only."}
             </p>
           )}
+          <div className="categories">
+            {["", ...new Set(places.map((p) => p[3]))].map((c) => (
+              <button
+                key={c}
+                aria-pressed={category === c}
+                onClick={() => choose(c)}
+              >
+                {c || "All"}
+              </button>
+            ))}
+          </div>
           <div className="cards">
             {results.map((i) => (
               <article key={i}>
@@ -280,6 +294,18 @@ export default function Landing({
           </small>
           <h2 id="title">{places[detail][0]}</h2>
           <p>{places[detail][4]}</p>
+          <a
+            className="stay-link"
+            href={
+              role === "USER"
+                ? "/dashboard?section=Stays&destination=" +
+                  encodeURIComponent(places[detail][0])
+                : "/discover?destination=" +
+                  encodeURIComponent(places[detail][0])
+            }
+          >
+            Explore stays in {places[detail][0]} →
+          </a>
           <button className="primary" onClick={() => save(detail)}>
             <Heart />
             {saved.includes(places[detail][0])
