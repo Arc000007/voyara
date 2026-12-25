@@ -30,3 +30,10 @@ Archived map source: Natural Earth via world-atlas (1:50m), see THIRD-PARTY.txt.
 
 To run the landing page checks with a local Chrome installation, start the app and run `node scripts/preview.mjs`. Screenshots are ignored by Git.
 Travel photos: Unsplash, https://unsplash.com/license. Source URLs are https://images.unsplash.com/photo- followed by the filename stem in public/travel.
+
+## Dashboards
+Use the signed-in Dashboard link to open your role’s workspace. Guest favourites remain on the device. Traveller favourites belong to the account. Trip dates are calendar dates and activity timestamps are displayed in India time. Contacts are private calling shortcuts. Support requests are for routine questions and allow one admin reply. Refresh to see changes made in another browser.
+
+The operator workspace manages traveller access to Voyara only. Suspending or revoking sessions invalidates app cookies on the next protected request. It does not change the underlying Keycloak account. Activity history shows the most recent 100 operations. Use separate browser profiles to operate both roles simultaneously.
+
+Run node scripts/dashboard-test.mjs against a disposable local database with the server running. It creates temporary session fixtures and removes their account records on exit. Run node scripts/auth-test.mjs independently for the real sign-in flows.

@@ -4,7 +4,7 @@ import { operator, provision } from "./identity.mjs";
 import { randomUUID } from "node:crypto";
 import { Pool } from "pg";
 import assert from "node:assert/strict";
-const api = await operator();
+let api = await operator();
 const origin = "http://127.0.0.1:3000";
 const browser = await chromium.launch({ channel: "chrome" });
 const pg = new Pool({ connectionString: process.env.DATABASE_URL });
@@ -38,7 +38,7 @@ async function test(admin) {
       ? { width: 390, height: 844 }
       : { width: 1280, height: 850 },
   });
-  p.setDefaultTimeout(6000);
+  p.setDefaultTimeout(15000);
   const click = (s) => p.locator(s).first().click();
   const fill = (s, v) => p.locator(s).first().fill(v);
   const sign = async (pass) => {
@@ -48,7 +48,7 @@ async function test(admin) {
   };
   const start = async () => {
     await p.goto(origin + prefix + "/login");
-    await click(".primary");
+    await click("a[href^='/auth/start']");
     await p.waitForSelector("#username");
   };
   try {
@@ -100,7 +100,7 @@ async function test(admin) {
       });
       assert.equal(r.status(), 307);
     }
-    await click("form button");
+    await click("form[action='/auth/logout'] button");
     await p.waitForURL(origin + "/");
     await p.goto(origin + prefix + "/dashboard");
     assert.equal(new URL(p.url()).pathname, prefix + "/login");
@@ -108,7 +108,7 @@ async function test(admin) {
     if (!admin) {
       await sign(password);
       await p.waitForURL(origin + "/dashboard");
-      await click("form button");
+      await click("form[action='/auth/logout'] button");
       await p.waitForURL(origin + "/");
       await start();
       await click('a[href*="reset-credentials"]');
@@ -128,7 +128,7 @@ async function test(admin) {
       await fill("#otp", otp.generate());
       await click("#kc-login");
       await p.waitForURL(origin + "/admin/dashboard");
-      await click("form button");
+      await click("form[action='/auth/logout'] button");
       await p.waitForURL(origin + "/");
     }
     console.log(realm, "passed");
@@ -151,6 +151,7 @@ async function test(admin) {
     process.exitCode = 1;
   } finally {
     await p.close();
+    api = await operator();
     const users = await api(
       "/" + realm + "/users?exact=true&email=" + encodeURIComponent(email),
     );

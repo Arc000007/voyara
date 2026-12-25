@@ -1,0 +1,160 @@
+import { NextResponse } from "next/server";
+import { account, db, key, origin } from "../identity";
+import { places } from "../places";
+
+export async function POST(req: Request) {
+  const denied = () => new Response(null, { status: 403 });
+  if (req.headers.get("origin") !== origin) return denied();
+  const user = await account();
+  if (!user) return denied();
+  const admin = user.role === "ADMIN";
+  const data = await req.formData();
+  const field = (k: string) => String(data.get(k) ?? "").trim();
+  const action = field("action"),
+    id = field("id"),
+    name = field("name");
+  const section = field("section");
+  const home = origin + (admin ? "/admin" : "") + "/dashboard";
+  const back = (message: string) =>
+    NextResponse.redirect(
+      home + "?" + new URLSearchParams({ section, message }),
+      303,
+    );
+  const invalid = () => back("Please check your entries and try again.");
+  if (id && !/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id))
+    return invalid();
+  const owner = user.id;
+  try {
+    if (action === "profile") {
+      if (!name || name.length > 60) return invalid();
+      await db.query(
+        'UPDATE "User" SET name=$1,"updatedAt"=now() WHERE id=$2',
+        [name, owner],
+      );
+    } else if (action === "sessions") {
+      await db.query('DELETE FROM "Session" WHERE "userId"=$1 AND digest<>$2', [
+        owner,
+        await key(),
+      ]);
+      return back("Other app sessions signed out.");
+    } else if (admin) {
+      if (!id) return invalid();
+      const labels: Record<string, string> = {
+        suspend: "Account suspended",
+        activate: "Account reactivated",
+        revoke: "Sessions revoked",
+        reply: "Support request answered",
+      };
+      if (!Object.hasOwn(labels, action)) return denied();
+      const reply = field("reply");
+      if (action === "reply" && (!reply || reply.length > 1200))
+        return invalid();
+      const client = await db.connect();
+      try {
+        await client.query("BEGIN");
+        const target =
+          action === "reply"
+            ? await client.query(
+                'UPDATE "Ticket" SET reply=$1 WHERE id=$2 AND reply IS NULL RETURNING owner',
+                [reply, id],
+              )
+            : await client.query(
+                `UPDATE "User" SET status=CASE WHEN $1='suspend' THEN 'SUSPENDED'::"AccountStatus" WHEN $1='activate' THEN 'ACTIVE'::"AccountStatus" ELSE status END,"updatedAt"=now()
+ WHERE role='USER' AND id=$2 AND (($1='activate' AND status='SUSPENDED') OR ($1 IN ('revoke','suspend') AND status='ACTIVE')) RETURNING id AS owner`,
+                [action, id],
+              );
+        if (!target.rowCount) {
+          await client.query("ROLLBACK");
+          return back("Record already changed. Refresh and try again.");
+        }
+        if (action === "suspend" || action === "revoke")
+          await client.query('DELETE FROM "Session" WHERE "userId"=$1', [id]);
+        await client.query(
+          'INSERT INTO "Event"(owner,actor,action) VALUES($1,$2,$3)',
+          [target.rows[0].owner, user.email, labels[action]],
+        );
+        await client.query("COMMIT");
+        return back(labels[action] + ".");
+      } catch (error) {
+        await client.query("ROLLBACK");
+        throw error;
+      } finally {
+        client.release();
+      }
+    } else if (action === "save") {
+      if (!places.some((p) => p[0] === name)) return invalid();
+      const result = await db.query(
+        `UPDATE "User" SET saved=CASE WHEN $1 THEN array_append(array_remove(saved,$2),$2) ELSE array_remove(saved,$2) END WHERE id=$3 RETURNING saved`,
+        [field("add") === "true", name, owner],
+      );
+      if (!section) return Response.json(result.rows[0].saved);
+    } else if (action === "ticket") {
+      const text = field("message");
+      if (!text || text.length > 1200) return invalid();
+      await db.query('INSERT INTO "Ticket"(owner,message) VALUES($1,$2)', [
+        owner,
+        text,
+      ]);
+      return back("Request submitted.");
+    } else if (action === "trip") {
+      const start = field("start"),
+        finish = field("finish"),
+        notes = field("notes");
+      if (
+        !name ||
+        name.length > 100 ||
+        notes.length > 1000 ||
+        ![start, finish].every(
+          (x) => /^\d{4}-\d\d-\d\d$/.test(x) && Number.isFinite(Date.parse(x)),
+        ) ||
+        finish < start
+      )
+        return invalid();
+      const result = id
+        ? await db.query(
+            'UPDATE "Trip" SET destination=$1,start=$2,finish=$3,notes=$4 WHERE owner=$5 AND id=$6',
+            [name, start, finish, notes, owner, id],
+          )
+        : await db.query(
+            'INSERT INTO "Trip"(destination,start,finish,notes,owner) VALUES($1,$2,$3,$4,$5)',
+            [name, start, finish, notes, owner],
+          );
+      if (!result.rowCount) return denied();
+    } else if (action === "contact") {
+      const phone = field("phone");
+      if (
+        !name ||
+        name.length > 60 ||
+        !/^\+?[\d ()-]{7,24}$/.test(phone) ||
+        phone.replace(/\D/g, "").length < 7
+      )
+        return invalid();
+      const result = id
+        ? await db.query(
+            'UPDATE "Contact" SET name=$1,phone=$2 WHERE owner=$3 AND id=$4',
+            [name, phone, owner, id],
+          )
+        : await db.query(
+            'INSERT INTO "Contact"(name,phone,owner) VALUES($1,$2,$3)',
+            [name, phone, owner],
+          );
+      if (!result.rowCount) return denied();
+    } else if (action === "deleteTrip" || action === "deleteContact") {
+      const table = action === "deleteTrip" ? "Trip" : "Contact";
+      if (
+        !id ||
+        !(
+          await db.query(
+            'DELETE FROM "' + table + '" WHERE owner=$1 AND id=$2',
+            [owner, id],
+          )
+        ).rowCount
+      )
+        return denied();
+      return back("Removed.");
+    } else return denied();
+    return back("Changes saved.");
+  } catch {
+    return back("Could not save changes. Check your entries and retry.");
+  }
+}

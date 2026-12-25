@@ -27,15 +27,66 @@ model User {
   status          AccountStatus @default(PENDING_VERIFICATION)
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
-  sessions Session[]
-  @@unique([role,email])
+  sessions        Session[]
+  name            String        @default("")
+  saved           String[]      @default([])
+  trips           Trip[]
+  tickets         Ticket[]
+  events          Event[]
+  contacts        Contact[]
+
+  @@unique([role, email])
 }
 
 model Session {
-  digest String @id
-  userId String @db.Uuid
-  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  digest  String   @id
+  userId  String   @db.Uuid
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   idToken String
   expires DateTime
-  seen DateTime @default(now())
+  seen    DateTime @default(now())
+}
+
+model Trip {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  owner       String   @db.Uuid
+  user        User     @relation(fields: [owner], references: [id], onDelete: Cascade)
+  destination String
+  start       DateTime @db.Date
+  finish      DateTime @db.Date
+  notes       String
+
+  @@index([owner])
+}
+
+model Ticket {
+  id      String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  owner   String   @db.Uuid
+  user    User     @relation(fields: [owner], references: [id], onDelete: Cascade)
+  message String
+  reply   String?
+  created DateTime @default(now())
+
+  @@index([owner])
+}
+
+model Contact {
+  id    String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  owner String @db.Uuid
+  user  User   @relation(fields: [owner], references: [id], onDelete: Cascade)
+  name  String
+  phone String
+
+  @@index([owner])
+}
+
+model Event {
+  id      String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  owner   String   @db.Uuid
+  user    User     @relation(fields: [owner], references: [id], onDelete: Cascade)
+  action  String
+  actor   String
+  created DateTime @default(now())
+
+  @@index([owner])
 }
