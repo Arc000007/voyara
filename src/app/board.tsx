@@ -314,12 +314,6 @@ export async function Board({
                 </section>
               </div>
             )}
-            {admin && (
-              <section className="row">
-                <b>{bookings} current or upcoming reservations</b>
-                <a href={url("Bookings")}>Manage bookings →</a>
-              </section>
-            )}
             <div className="metrics">
               {stats.map(([t, title, count]) => {
                 const Icon =
@@ -346,32 +340,45 @@ export async function Board({
           </>
         )}
         {admin && home && (
-          <section>
-            <h2>Recent travellers</h2>
-            {!travellers.length && (
-              <p>
-                Registered travellers will appear here after their first
-                sign-in.
-              </p>
-            )}
-            {travellers.slice(0, 4).map((t) => (
-              <div key={t.id} className="row">
-                <div>
-                  <b>{t.name || t.email.split("@")[0]}</b>
-                  <p>{t.email}</p>
+          <div className="operations">
+            <section className="inventory">
+              <BookOpenCheck size={32} />
+              <h2>Reservations</h2>
+              <strong>{bookings}</strong>
+              <p>Current and upcoming stays</p>
+              <a href={url("Bookings")}>
+                Manage bookings <ArrowUpRight size={18} />
+              </a>
+            </section>
+            <section>
+              <h2>Recent travellers</h2>
+              {!travellers.length && (
+                <p>
+                  Registered travellers will appear here after their first
+                  sign-in.
+                </p>
+              )}
+              {travellers.slice(0, 4).map((t) => (
+                <div key={t.id} className="row">
+                  <div>
+                    <b>{t.name || t.email.split("@")[0]}</b>
+                    <p>{t.email}</p>
+                  </div>
+                  <small className="state" data-active={t.status === "ACTIVE"}>
+                    {t.status}
+                  </small>
+                  <a
+                    href={
+                      url("Travellers") + "&q=" + encodeURIComponent(t.email)
+                    }
+                  >
+                    Manage →
+                  </a>
                 </div>
-                <small>
-                  {t.status} · {t.sessions} sessions
-                </small>
-                <a
-                  href={url("Travellers") + "&q=" + encodeURIComponent(t.email)}
-                >
-                  Manage →
-                </a>
-              </div>
-            ))}
-            <a href={url("Travellers")}>All travellers →</a>
-          </section>
+              ))}
+              <a href={url("Travellers")}>All travellers →</a>
+            </section>
+          </div>
         )}
         <div className={home ? "split" : ""}>
           {tab === "Trips" && (
