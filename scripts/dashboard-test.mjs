@@ -109,6 +109,98 @@ try {
     );
   await shot(p, "account-light");
   await testWallets(origin, p, other, a);
+  if (process.env.TEST_PASSPORT === "1") {
+    const { Wallet } = await import("ethers");
+    await pg.query(
+      `INSERT INTO "Wallet"(owner,network,address) VALUES ($1,'EVM',$2)`,
+      [ids[0], Wallet.createRandom().address],
+    );
+    await pg.query(
+      `UPDATE "Trip" SET start=CURRENT_DATE,finish=CURRENT_DATE+5 WHERE owner=$1`,
+      [ids[0]],
+    );
+    await travel("Passport");
+    await click(p, "Issue or renew");
+    await check(p, "Passport issued.");
+    await p
+      .locator(".visit svg[role=img],.visit svg:has(title)")
+      .first()
+      .waitFor();
+    await shot(p, "passport-light");
+    const second = await session(ids[0]);
+    await second.goto(origin + "/dashboard?section=Passport");
+    await check(second, "Explore local receipt");
+    const ref = (
+      await pg.query('SELECT ref FROM "Passport" WHERE owner=$1', [ids[0]])
+    ).rows[0].ref;
+    for (const actor of [other, a])
+      assert.equal(
+        (
+          await actor.request.post(origin + "/api/passport", {
+            headers: { origin },
+            form: { action: "revoke", ref },
+            maxRedirects: 0,
+          })
+        ).status(),
+        403,
+      );
+    await click(p, "Issue or renew");
+    await check(p, "Extend the trip");
+    await pg.query('UPDATE "Trip" SET finish=finish+1 WHERE owner=$1', [
+      ids[0],
+    ]);
+    await click(p, "Issue or renew");
+    await check(p, "Passport renewed.");
+    await second.reload();
+    await second.getByText("revoked", { exact: true }).waitFor();
+    await p.setViewportSize({ width: 390, height: 844 });
+    await click(p, "Dark mode");
+    const qr = p.locator(".visit-code");
+    assert.ok((await qr.boundingBox()).width >= 160);
+    await shot(p, "passport-dark");
+    await p.getByText("Explore local receipt").first().click();
+    await p.evaluate(() =>
+      Object.defineProperty(navigator, "clipboard", {
+        value: {
+          writeText: async (text) => {
+            window.copied = text;
+          },
+          readText: async () => window.copied,
+        },
+      }),
+    );
+    await click(p, "Copy reference");
+    await check(p, "Reference copied.");
+    const copied = await p.evaluate(() => navigator.clipboard.readText());
+    assert.match(copied, /^0x[0-9a-f]{64}$/);
+    const issued = (
+      await pg.query('SELECT hash FROM "Passport" WHERE ref=$1', [copied])
+    ).rows[0];
+    await pg.query('UPDATE "Passport" SET hash=$1 WHERE ref=$2', [
+      "0x" + "0".repeat(64),
+      copied,
+    ]);
+    await second.reload();
+    await check(second, "unverified");
+    assert.equal(await second.locator(".visit-code").count(), 0);
+    await pg.query('UPDATE "Passport" SET hash=$1 WHERE ref=$2', [
+      issued.hash,
+      copied,
+    ]);
+    await p.getByText("Revoke passport", { exact: true }).click();
+    await click(p, "Confirm revocation");
+    await check(p, "Passport revoked.");
+    assert.equal(await p.getByText("revoked", { exact: true }).count(), 2);
+    await click(p, "Light mode");
+    await p.setViewportSize({ width: 1366, height: 900 });
+    await pg.query('DELETE FROM "Session" WHERE "userId"=$1 AND handle<>$2', [
+      ids[0],
+      own,
+    ]);
+    console.log(
+      "Local visit receipt, duplicate, renewal, cross-session status and revocation passed",
+    );
+  }
   await travel("Support");
   await fill(p, "message", "Can I edit my travel dates?");
   await click(p, "Send request");

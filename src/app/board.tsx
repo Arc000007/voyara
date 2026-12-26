@@ -1,3 +1,4 @@
+import Visits from "./visits";
 import Wallets from "./wallets";
 import { duties, zones } from "./access";
 import Assistant from "./intelligence/assistant";
@@ -45,6 +46,7 @@ const tabs = {
   Hotels: Hotel,
   Stays: BedDouble,
   Bookings: BookOpenCheck,
+  Passport: ShieldCheck,
   Overview: House,
   Trips: CalendarDays,
   Saved: Heart,
@@ -108,6 +110,7 @@ export async function Board({
     : [
         "Overview",
         "Intelligence",
+        "Passport",
         "Stays",
         "Bookings",
         "Trips",
@@ -276,12 +279,13 @@ export async function Board({
             </a>
           )}
         </div>
-        {tab === "Intelligence" && <Assistant admin={admin} />}
         {params.message && (
           <p className="feedback" role="status">
             {params.message}
           </p>
         )}
+        {tab === "Passport" && !admin && <Visits owner={user.id} />}
+        {tab === "Intelligence" && <Assistant admin={admin} />}
         {(tab === "Stays" || tab === "Hotels") && (
           <Stays admin={admin} params={params} />
         )}
@@ -333,8 +337,8 @@ export async function Board({
                   <a href={url("Contacts")}>
                     {contacts.length ? "Manage contacts" : "Add a contact"} →
                   </a>
-                  <Link href="/#overview">
-                    Digital passport · Preview <ArrowUpRight size={16} />
+                  <Link href="?section=Passport">
+                    Digital passport <ArrowUpRight size={16} />
                   </Link>
                 </section>
               </div>
@@ -701,7 +705,7 @@ export async function Board({
                       </p>
                     )}
                     <a href={url("Contacts")}>Trusted contacts →</a>
-                    <Link href="/#overview">Digital passport · Preview</Link>
+                    <Link href="?section=Passport">Digital passport</Link>
                   </section>
                   <Wallets
                     initial={Object.fromEntries(
