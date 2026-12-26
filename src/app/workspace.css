@@ -298,3 +298,65 @@
 .workspace .wallet-actions button:disabled {
   opacity: 0.6;
 }
+.workspace .visit-face {
+  background: linear-gradient(135deg, #234da1, #081936);
+  isolation: isolate;
+  position: relative;
+  padding: clamp(18px, 2vw, 32px);
+  border-radius: 20px;
+  color: white;
+  margin-bottom: 18px;
+}
+.visit-face:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url(/identity/atlas.svg) center/110% auto no-repeat;
+  opacity: 0.13;
+  z-index: -1;
+}
+.visit-line,
+.visit-line b {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.visit-line b {
+  font-size: 19px;
+  letter-spacing: -0.04em;
+}
+.visit-line span {
+  font-size: 13px;
+  text-transform: capitalize;
+  background: #ffffff24;
+  border-radius: 30px;
+  padding: 5px 12px;
+}
+.workspace .visit-face p {
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  color: #dae8ff;
+}
+.workspace .visit-face > p {
+  margin-top: 36px;
+}
+.workspace .visit-face h2 {
+  font-size: 34px;
+  margin-bottom: 22px;
+}
+.visit-line svg {
+  border-radius: 10px;
+}
+.workspace .visit-face .visit-code {
+  width: 164px;
+  height: 164px;
+  flex: none;
+  background: white;
+}
+@media (max-width: 520px) {
+  .workspace .visit-code {
+    margin: 6px auto 0;
+  }
+}
