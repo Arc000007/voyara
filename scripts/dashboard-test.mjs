@@ -8,14 +8,17 @@ const pg = new Pool({ connectionString: process.env.DATABASE_URL });
 const browser = await chromium.launch({ channel: "chrome" });
 const ids = [];
 async function fixture(role, name) {
-  const id = randomUUID(),
-    token = randomUUID();
-  const digest = createHash("sha256").update(token).digest("hex");
+  const id = randomUUID();
   await pg.query(
     `INSERT INTO "User"(id,"identitySubject",email,role,status,name,"updatedAt") VALUES($1,$2,$3,$4,'ACTIVE',$5,now())`,
     [id, "test:" + id, name + id.slice(0, 6) + "@voyara.test", role, name],
   );
   ids.push(id);
+  return session(id);
+}
+async function session(id) {
+  const token = randomUUID();
+  const digest = createHash("sha256").update(token).digest("hex");
   await pg.query(
     `INSERT INTO "Session"(digest,"userId","idToken",expires) VALUES($1,$2,'fixture',now()+interval '10 minutes')`,
     [digest, id],
@@ -85,8 +88,25 @@ try {
   await check(p, "5550100123");
   await travel("Account");
   await fill(p, "name", "Riley");
+  await p.locator("select[name=zone]").selectOption("UTC");
   await click(p, "Save profile");
   await check(p, "Changes saved");
+  assert.equal(await p.locator("select[name=zone]").inputValue(), "UTC");
+  const extra = await session(ids[0]);
+  await travel("Account");
+  await click(p, "Sign out session");
+  await check(p, "Session signed out");
+  await extra.goto(origin + "/dashboard");
+  assert.equal(new URL(extra.url()).pathname, "/login");
+  const own = (
+    await pg.query('SELECT handle FROM "Session" WHERE "userId"=$1', [ids[0]])
+  ).rows[0].handle;
+  for (const actor of [p, other])
+    assert.equal(
+      (await post(actor, { action: "endSession", id: own })).status(),
+      403,
+    );
+  await shot(p, "account-light");
   await travel("Support");
   await fill(p, "message", "Can I edit my travel dates?");
   await click(p, "Send request");
@@ -152,6 +172,7 @@ try {
     .filter({ hasText: /River.{6}@voyara.test/i })
     .first();
   await person.locator("summary").click();
+  await shot(a, "access-desktop");
   await person.getByText("Suspend account").click();
   await check(a, "Account suspended");
   await travel("Overview");
@@ -164,6 +185,95 @@ try {
   await check(a, "Account reactivated");
   await a.setViewportSize({ width: 320, height: 700 });
   await shot(a, "admin-mobile");
+  const id = ids[0];
+  const assign = (actor, duty) => post(actor, { action: "assign", id, duty });
+  const state = async () =>
+    (await pg.query('SELECT duty,status,name FROM "User" WHERE id=$1', [id]))
+      .rows[0];
+  assert.equal((await assign(a, "ADMIN")).status(), 403);
+  assert.equal(
+    (await post(a, { action: "erase", id, confirm: "ERASE" })).status(),
+    403,
+  );
+  let personPage = await session(id);
+  for (const duty of [
+    "VERIFIER",
+    "ISSUER",
+    "VENDOR",
+    "OPERATOR",
+    "OFFICER",
+    "AUDITOR",
+    "NONE",
+  ]) {
+    assert.equal((await assign(personPage, "AUDITOR")).status(), 403);
+    await assign(a, duty);
+    assert.equal((await state()).duty, duty === "NONE" ? null : duty);
+    await personPage.goto(origin + "/dashboard");
+    assert.equal(new URL(personPage.url()).pathname, "/login");
+    personPage = await session(id);
+    await personPage.goto(origin + "/dashboard?section=Account");
+    assert.equal(
+      await personPage.getByText("Redacted activity").count(),
+      duty === "AUDITOR" ? 1 : 0,
+    );
+    if (duty === "AUDITOR") {
+      await check(personPage, "events");
+      await personPage.setViewportSize({ width: 390, height: 844 });
+      await click(personPage, "Dark mode");
+      await shot(personPage, "auditor-dark");
+    }
+    assert.equal(
+      (await post(personPage, { action: "suspend", id: ids[2] })).status(),
+      403,
+    );
+  }
+  const request = { action: "requestDeletion", confirm: "DELETE" };
+  assert.equal(
+    (await post(personPage, { ...request, id: ids[2] })).status(),
+    403,
+  );
+  assert.equal((await post(a, request)).status(), 403);
+  const room = randomUUID();
+  try {
+    await pg.query(
+      `INSERT INTO "Room"(id,hotel,label,capacity,rate) SELECT $1,id,$2,2,100 FROM "Hotel" LIMIT 1`,
+      [room, room],
+    );
+    await pg.query(
+      `INSERT INTO "Booking"(owner,room,arrival,departure,guests,rate) VALUES($1,$2,CURRENT_DATE+1,CURRENT_DATE+2,1,100)`,
+      [id, room],
+    );
+    await post(personPage, request);
+    assert.equal((await state()).status, "ACTIVE");
+    await pg.query(`UPDATE "Booking" SET status='Cancelled' WHERE room=$1`, [
+      room,
+    ]);
+    await personPage.getByText("Request account deletion").click();
+    await fill(personPage, "confirm", "DELETE");
+    await click(personPage, "Request deletion");
+    await check(personPage, "Deletion requested.");
+    assert.equal((await state()).status, "DELETION_REQUESTED");
+    assert.equal(
+      (await pg.query('SELECT 1 FROM "Session" WHERE "userId"=$1', [id]))
+        .rowCount,
+      0,
+    );
+    await post(a, { action: "erase", id, confirm: "ERASE" });
+    assert.deepEqual(await state(), {
+      duty: null,
+      status: "DELETED",
+      name: "",
+    });
+    for (const table of ["Ticket", "Booking"])
+      assert.equal(
+        (await pg.query('SELECT 1 FROM "' + table + '" WHERE owner=$1', [id]))
+          .rowCount,
+        0,
+      );
+  } finally {
+    await pg.query('DELETE FROM "Booking" WHERE room=$1', [room]);
+    await pg.query('DELETE FROM "Room" WHERE id=$1', [room]);
+  }
   console.log("Dashboard workflows passed");
 } finally {
   await browser.close();

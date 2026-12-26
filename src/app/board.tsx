@@ -1,3 +1,4 @@
+import { duties, zones } from "./access";
 import Assistant from "./intelligence/assistant";
 import { Sparkles } from "lucide-react";
 import { Stays, Bookings } from "./stays";
@@ -73,13 +74,6 @@ function Form({
     </form>
   );
 }
-function date(value: Date) {
-  return value.toLocaleString("en-GB", {
-    dateStyle: "medium",
-    timeStyle: "short",
-    timeZone: "Asia/Kolkata",
-  });
-}
 const active = `expires>now() AND seen>now()-CASE WHEN u.role='ADMIN' THEN interval '15 minutes' ELSE interval '1 hour' END`;
 export async function Board({
   admin,
@@ -88,6 +82,16 @@ export async function Board({
   const user = await account();
   if (user?.role !== (admin ? "ADMIN" : "USER"))
     redirect(admin ? "/admin/login" : "/login");
+  const clock = new Intl.DateTimeFormat("en-GB", {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: user.zone,
+    timeZoneName: "short",
+  });
+  const date = clock.format;
   const params = await searchParams;
   const links: Tab[] = admin
     ? [
@@ -147,16 +151,27 @@ export async function Board({
   const travellers = admin
     ? (
         await db.query(
-          `SELECT u.id,u.email,u.name,u.status,u."createdAt",count(s.digest)::int AS sessions FROM "User" u LEFT JOIN "Session" s ON s."userId"=u.id AND ${active} WHERE u.role='USER' GROUP BY u.id ORDER BY u."createdAt" DESC`,
+          `SELECT u.id,u.email,u.name,u.duty,u.status,u."createdAt",count(s.digest)::int AS sessions FROM "User" u LEFT JOIN "Session" s ON s."userId"=u.id AND ${active} WHERE u.role='USER' AND u.status<>'DELETED' GROUP BY u.id ORDER BY u."createdAt" DESC`,
         )
       ).rows
     : [];
   const sessions = (
     await db.query(
-      `SELECT seen,expires FROM "Session" s JOIN "User" u ON s."userId"=u.id WHERE u.id=$1 AND ${active} ORDER BY seen DESC`,
+      `SELECT handle,seen,expires FROM "Session" s JOIN "User" u ON s."userId"=u.id WHERE u.id=$1 AND ${active} ORDER BY seen DESC`,
       mine,
     )
   ).rows;
+  const audit =
+    tab === "Account" && user.duty === "AUDITOR"
+      ? (
+          await db.query(
+            `SELECT created::date::text AS day,count(*) AS total FROM "Event"
+     WHERE created >= CURRENT_DATE-29 AND EXISTS(SELECT 1 FROM "User" WHERE id=$1 AND duty='AUDITOR' AND status='ACTIVE')
+     GROUP BY 1 ORDER BY 1 DESC`,
+            mine,
+          )
+        ).rows
+      : [];
   const saved = places
     .map((_, i) => i)
     .filter((i) => user.saved.includes(places[i][0]));
@@ -380,7 +395,7 @@ export async function Board({
             </section>
           </div>
         )}
-        <div className={home ? "split" : ""}>
+        <div className={home || tab === "Account" ? "split" : ""}>
           {tab === "Trips" && (
             <section>
               <h2>Plan a trip</h2>
@@ -492,6 +507,7 @@ export async function Board({
                   <option value="">All statuses</option>
                   <option value="ACTIVE">Active</option>
                   <option value="SUSPENDED">Suspended</option>
+                  <option value="DELETION_REQUESTED">Deletion requested</option>
                 </select>
                 <button>Filter</button>
               </form>
@@ -502,25 +518,58 @@ export async function Board({
                     {t.email} · {t.status}
                   </summary>
                   <p>
-                    {t.name} · Joined {date(t.createdAt)} IST · {t.sessions}{" "}
-                    live sessions
+                    {t.name} · Joined {date(t.createdAt)} · {t.sessions} live
+                    sessions
                   </p>
                   {t.status === "ACTIVE" && (
-                    <Form action="revoke" section="Travellers" id={t.id}>
-                      <button>Revoke sessions</button>
+                    <>
+                      <Form action="assign" section="Travellers" id={t.id}>
+                        <label>
+                          Specialist duty
+                          <select name="duty" defaultValue={t.duty || "NONE"}>
+                            <option value="NONE">No duty</option>
+                            {Object.entries(duties).map(([role, scope]) => (
+                              <option value={role} key={role}>
+                                {role} · {scope}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                        <button>Apply and sign out</button>
+                      </Form>
+                      <Form action="revoke" section="Travellers" id={t.id}>
+                        <button>Revoke sessions</button>
+                      </Form>
+                    </>
+                  )}
+                  {t.status === "DELETION_REQUESTED" && (
+                    <Form action="erase" section="Travellers" id={t.id}>
+                      <label>
+                        Verify the request before permanently removing app data.
+                        Type ERASE
+                        <input
+                          name="confirm"
+                          required
+                          pattern="ERASE"
+                          autoComplete="off"
+                        />
+                      </label>
+                      <button className="danger">Erase app data</button>
                     </Form>
                   )}
-                  <Form
-                    action={t.status === "ACTIVE" ? "suspend" : "activate"}
-                    section="Travellers"
-                    id={t.id}
-                  >
-                    <button className={t.status === "ACTIVE" ? "danger" : ""}>
-                      {t.status === "ACTIVE"
-                        ? "Suspend account"
-                        : "Reactivate account"}
-                    </button>
-                  </Form>
+                  {(t.status === "ACTIVE" || t.status === "SUSPENDED") && (
+                    <Form
+                      action={t.status === "ACTIVE" ? "suspend" : "activate"}
+                      section="Travellers"
+                      id={t.id}
+                    >
+                      <button className={t.status === "ACTIVE" ? "danger" : ""}>
+                        {t.status === "ACTIVE"
+                          ? "Suspend account"
+                          : "Reactivate account"}
+                      </button>
+                    </Form>
+                  )}
                 </details>
               ))}
             </section>
@@ -547,7 +596,7 @@ export async function Board({
                 <div className="entry" key={t.id}>
                   <small>
                     {admin ? t.email + " · " : ""}
-                    {date(t.created)} IST · {t.reply ? "Answered" : "Open"}
+                    {date(t.created)} · {t.reply ? "Answered" : "Open"}
                   </small>
                   <p>{t.message}</p>
                   {t.reply ? (
@@ -571,25 +620,6 @@ export async function Board({
               {home && <a href={url("Support")}>Open support →</a>}
             </section>
           )}
-          {((admin && (home || tab === "Activity")) ||
-            (!admin && tab === "Account")) && (
-            <section>
-              <h2>Recent activity</h2>
-              {!events.length && <p>No administrative updates yet.</p>}
-              {events.slice(0, home ? 4 : 100).map((e) => (
-                <div className="entry" key={e.id}>
-                  <b>{e.action}</b>
-                  {admin && (
-                    <p>
-                      {e.email} · by {e.actor}
-                    </p>
-                  )}
-                  <small>{date(e.created)} IST</small>
-                </div>
-              ))}
-              {admin && home && <a href={url("Activity")}>View activity →</a>}
-            </section>
-          )}
           {tab === "Account" && (
             <>
               <section>
@@ -605,6 +635,14 @@ export async function Board({
                       defaultValue={user.name}
                     />
                   </label>
+                  <label>
+                    Dashboard time zone
+                    <select name="zone" defaultValue={user.zone}>
+                      {zones.map((zone) => (
+                        <option key={zone}>{zone}</option>
+                      ))}
+                    </select>
+                  </label>
                   <button>Save profile</button>
                 </Form>
               </section>
@@ -612,16 +650,108 @@ export async function Board({
                 <h2>
                   <ShieldCheck /> App sessions
                 </h2>
-                {sessions.map((s, i) => (
-                  <p key={i}>
-                    Last active {date(s.seen)} · Expires {date(s.expires)} IST
-                  </p>
+                {sessions.map((s) => (
+                  <div className="row" key={s.handle}>
+                    <div>
+                      <b>
+                        {s.handle === user.handle
+                          ? "This session"
+                          : "Other session"}
+                      </b>
+                      <p>
+                        Last active {date(s.seen)} · Expires {date(s.expires)}
+                      </p>
+                    </div>
+                    {s.handle !== user.handle && (
+                      <Form action="endSession" section="Account" id={s.handle}>
+                        <button>Sign out session</button>
+                      </Form>
+                    )}
+                  </div>
                 ))}
-                <Form action="sessions" section="Account">
-                  <button>Sign out other sessions</button>
-                </Form>
+                {sessions.length > 1 && (
+                  <Form action="sessions" section="Account">
+                    <button>Sign out other sessions</button>
+                  </Form>
+                )}
               </section>
+              {!admin && (
+                <>
+                  <section className="safety">
+                    <ShieldCheck />
+                    <h2>Identity &amp; safety</h2>
+                    <p>
+                      {user.duty
+                        ? user.duty + " · " + duties[user.duty]
+                        : "Traveller · Personal access"}
+                    </p>
+                    {user.duty && user.duty !== "AUDITOR" && (
+                      <p>
+                        Assigned duty only. This service is not yet available.
+                      </p>
+                    )}
+                    <a href={url("Contacts")}>Trusted contacts →</a>
+                    <Link href="/#overview">Digital passport · Preview</Link>
+                  </section>
+                  {user.duty === "AUDITOR" && (
+                    <section>
+                      <h2>Redacted activity</h2>
+                      <p>Platform events by day · Last 30 days, UTC</p>
+                      {!audit.length && <p>No recent events.</p>}
+                      {audit.map((row) => (
+                        <div className="row" key={row.day}>
+                          {row.day} · {row.total} events
+                        </div>
+                      ))}
+                    </section>
+                  )}
+                  <section>
+                    <details>
+                      <summary>Request account deletion</summary>
+                      <p>
+                        All app sessions will end immediately. After review,
+                        your profile, trips, contacts, support history, bookings
+                        and conversations will be erased. Voyara retains a
+                        blocked identity reference and an erasure record. Your
+                        Keycloak identity is separate. Resolve active bookings
+                        first.
+                      </p>
+                      <Form action="requestDeletion" section="Account">
+                        <label>
+                          Type DELETE to request review
+                          <input
+                            name="confirm"
+                            required
+                            pattern="DELETE"
+                            autoComplete="off"
+                          />
+                        </label>
+                        <button className="danger">Request deletion</button>
+                      </Form>
+                    </details>
+                  </section>
+                </>
+              )}
             </>
+          )}
+          {((admin && (home || tab === "Activity")) ||
+            (!admin && tab === "Account")) && (
+            <section className="event-history">
+              <h2>Recent activity</h2>
+              {!events.length && <p>No administrative updates yet.</p>}
+              {events.slice(0, home ? 4 : 100).map((e) => (
+                <div className="entry" key={e.id}>
+                  <b>{e.action}</b>
+                  {admin && (
+                    <p>
+                      {e.email} · by {e.actor}
+                    </p>
+                  )}
+                  <small>{date(e.created)}</small>
+                </div>
+              ))}
+              {admin && home && <a href={url("Activity")}>View activity →</a>}
+            </section>
           )}
         </div>
       </main>

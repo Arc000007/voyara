@@ -274,3 +274,11 @@
     display: block;
   }
 }
+.workspace .event-history .entry small {
+  display: block;
+  margin-top: 4px;
+}
+.workspace .event-history {
+  max-height: 32rem;
+  overflow: auto;
+}
