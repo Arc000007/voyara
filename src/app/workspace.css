@@ -1,0 +1,205 @@
+.workspace {
+  font-family: var(--font-ui);
+}
+.workspace aside {
+  overflow: auto;
+}
+.workspace nav {
+  margin-top: 36px;
+}
+.workspace nav a {
+  padding: 11px 15px;
+  transition: background var(--swift);
+}
+.workspace nav svg,
+.workspace aside button svg {
+  width: 20px;
+  stroke-width: 1.7;
+}
+.workspace .bar {
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--line);
+}
+.workspace .bar b {
+  font-weight: 500;
+}
+.workspace .bar small {
+  color: var(--accent);
+  margin-bottom: 4px;
+}
+.workspace .workspace-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin: 30px 0;
+  flex-wrap: wrap;
+}
+.workspace h1 {
+  margin: 0;
+  font-size: clamp(30px, 3.4vw, 46px);
+  letter-spacing: -0.038em;
+}
+.workspace h2 {
+  font-size: 21px;
+  letter-spacing: -0.025em;
+}
+.workspace .workspace-title a {
+  padding: 12px 18px;
+}
+.journey {
+  display: grid;
+  grid-template-columns: 1.9fr 1fr;
+  gap: 18px;
+  margin-bottom: 18px;
+}
+.workspace .journey > * {
+  margin: 0;
+  border-radius: 24px;
+}
+.workspace .banner {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.workspace .banner h2 {
+  font-size: clamp(36px, 4vw, 60px);
+  line-height: 1.1;
+}
+.workspace .banner small {
+  letter-spacing: 0.15em;
+  font-weight: 600;
+}
+.workspace .banner a {
+  padding: 10px 18px;
+}
+.workspace .safety {
+  background: linear-gradient(150deg, var(--ice), var(--paper));
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  padding: clamp(22px, 2.3vw, 34px);
+}
+.safety > svg {
+  color: var(--action);
+}
+.workspace .safety h2 {
+  margin: 14px 0 0;
+  font-size: 24px;
+}
+.workspace .safety a {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 550;
+  min-height: 44px;
+}
+.workspace .safety a:last-child {
+  margin-top: auto;
+  border-top: 1px solid var(--line);
+  width: 100%;
+  padding-top: 16px;
+  font-size: 14px;
+}
+.workspace .metrics a {
+  padding: 20px;
+  line-height: 1.35;
+}
+.workspace .metrics svg {
+  float: right;
+  color: var(--tone, var(--action));
+  background: color-mix(in srgb, currentColor 12%, transparent);
+  width: 38px;
+  height: 38px;
+  padding: 9px;
+  border-radius: 13px;
+}
+.workspace .metrics a:nth-child(2) {
+  --tone: var(--danger);
+}
+.workspace .metrics a:nth-child(3) {
+  --tone: var(--verified);
+}
+.workspace .metrics a:nth-child(4) {
+  --tone: var(--warning);
+}
+.workspace .metrics strong {
+  margin: 0 0 8px;
+}
+.workspace section a:hover {
+  text-decoration: underline;
+}
+@media (max-width: 970px) {
+  .journey {
+    grid-template-columns: 1fr;
+  }
+  .workspace .safety {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    column-gap: 12px;
+  }
+  .workspace .safety h2 {
+    margin: 0;
+  }
+  .workspace .safety :is(p, a) {
+    grid-column: 1/-1;
+  }
+}
+@media (max-width: 780px) {
+  .workspace aside {
+    background: var(--paper);
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    padding: 8px 0 10px;
+  }
+  .workspace aside form {
+    margin-right: 14px;
+  }
+  .workspace nav {
+    display: flex;
+    overflow: auto;
+    gap: 6px;
+    margin: 6px 0 0;
+    padding: 0 12px;
+    scrollbar-width: thin;
+  }
+  .workspace nav a {
+    font-size: 12px;
+    padding: 8px 12px;
+    flex-direction: column;
+  }
+  .workspace nav a[aria-current] {
+    order: -1;
+  }
+  .workspace .bar {
+    padding-bottom: 12px;
+  }
+  .workspace .workspace-title {
+    margin: 20px 0;
+  }
+  .workspace .workspace-title a {
+    font-size: 13px;
+    padding: 10px 14px;
+  }
+  .workspace .metrics a {
+    padding: 14px;
+    font-size: 13px;
+  }
+  .workspace .metrics svg {
+    width: 32px;
+    height: 32px;
+    padding: 7px;
+  }
+  .workspace .metrics strong {
+    font-size: 26px;
+  }
+  .workspace main :is(input, textarea, select) {
+    font-size: 16px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .workspace .journey {
+    animation: arrive 0.45s var(--ease);
+  }
+}
