@@ -1,0 +1,8 @@
+/build/
+/target/
+/.anchor/
+/test-ledger/
+/.cache/
+*.key
+*.pem
+*keypair*.json
