@@ -108,6 +108,7 @@ export async function POST(req: Request) {
           if (!requesting) {
             for (const table of [
               "Trip",
+              "Wallet",
               "Ticket",
               "Contact",
               "Conversation",

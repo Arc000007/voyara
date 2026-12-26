@@ -29,6 +29,7 @@ enum AccountStatus {
 }
 
 model User {
+  wallets         Wallet[]
   duty            Duty?
   zone            String         @default("Asia/Kolkata")
   conversations   Conversation[]
@@ -52,6 +53,7 @@ model User {
 }
 
 model Session {
+  challenge WalletChallenge?
   handle  String   @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   digest  String   @id
   userId  String   @db.Uuid
@@ -164,4 +166,23 @@ model Evaluation {
   created DateTime @default(now())
   suite   String
   results Json
+}
+
+model Wallet {
+  owner   String @db.Uuid
+  user    User   @relation(fields: [owner], references: [id], onDelete: Cascade)
+  network String
+  address String
+
+  @@id([owner, network])
+  @@unique([network, address])
+}
+
+model WalletChallenge {
+  session String @id @db.Uuid
+  login   Session @relation(fields: [session], references: [handle], onDelete: Cascade)
+  message String
+  network String
+  address String
+  expires DateTime
 }
