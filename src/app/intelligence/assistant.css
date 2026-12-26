@@ -170,3 +170,22 @@
 .board .intel .exchange textarea {
   min-height: 165px;
 }
+.intel .threads {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 16px 0;
+}
+.board .intel .threads select {
+  flex: 1 1 220px;
+  min-width: 0;
+  max-width: 100%;
+  text-overflow: ellipsis;
+  border-radius: 16px;
+}
+.board .intel .threads button {
+  background: transparent;
+  color: var(--accent);
+  font-size: 14px;
+}
