@@ -437,63 +437,117 @@ input::placeholder {
   background: var(--ink);
   color: var(--bg);
 }
+
 .portal {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
   min-height: 100svh;
-  background: #fff;
-  color: #16171b;
-  padding: 20px;
-  gap: 2vw;
-  font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  align-items: center;
+  justify-items: center;
+  padding: 24px 5%;
+  gap: 32px;
+  background:
+    radial-gradient(ellipse at 20% 40%, var(--tint), transparent 70%),
+    var(--canvas);
+  color: var(--text);
+  font-family: var(--font-ui);
+}
+.portal header {
+  width: min(100%, 1160px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
 }
 .portal section {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding: 4vh 5vw;
+  width: min(100%, 960px);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  overflow: hidden;
+  box-shadow: 0 30px 100px #14396714;
 }
-.portal section > div {
-  margin: 60px 0;
-  animation: arrive 0.5s ease-out;
-  max-width: 420px;
+.access-art {
+  display: grid;
+  place-items: center;
+  position: relative;
+  isolation: isolate;
+  background: radial-gradient(
+    ellipse at 60% 25%,
+    #599dff,
+    #194594 62%,
+    #0b2151
+  );
+  color: white;
+}
+.access-art:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url(/identity/atlas.svg) center/125% auto no-repeat;
+  opacity: 0.14;
+  z-index: -1;
+}
+.access-art > svg {
+  filter: drop-shadow(0 12px 22px #062965);
+}
+.access-copy {
+  padding: clamp(32px, 5vw, 72px) clamp(26px, 4vw, 56px);
+  display: grid;
+  gap: 20px;
+  align-content: center;
+  justify-items: start;
+}
+.access-copy > svg,
+.portal a:not(.brand, .v-button) {
+  color: var(--action);
+}
+.access-copy small {
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  font-weight: 600;
 }
 .portal h1 {
-  font-size: clamp(36px, 4.3vw, 68px);
-  letter-spacing: -0.055em;
+  font-size: clamp(32px, 3vw, 44px);
+  letter-spacing: -0.045em;
   line-height: 1.06;
-  margin: 22px 0;
 }
 .portal p {
-  font-size: 18px;
-  opacity: 0.78;
-  margin: 20px 0 30px;
-  overflow-wrap: anywhere;
+  color: var(--secondary);
+  line-height: 1.55;
 }
-.portal .primary {
-  background: #0069db;
-  color: white;
+.portal [role="alert"] {
+  color: var(--danger);
+}
+.portal .v-button {
   width: 100%;
-  justify-content: center;
-  margin: 22px 0;
+  margin-top: 8px;
 }
-.portal a:not(.brand, .primary),
-.portal button {
-  color: #0670df;
-  font-weight: 500;
-}
-.photo {
-  background: url("/travel/1476514525535-07fb3b4ae5f1.jpg") center/cover;
-  border-radius: 30px;
-}
-.photo.city {
-  background-image: url("/travel/1493976040374-85c8e12f0c0e.jpg");
+.access-copy a:last-child {
+  justify-self: center;
+  font-size: 14px;
 }
 @media (max-width: 760px) {
   .portal {
-    grid-template-columns: 1fr;
+    padding: 16px 5% 26px;
+    gap: 18px;
   }
-  .photo {
+  .portal section {
+    grid-template-columns: 1fr;
+    max-width: 460px;
+  }
+  .access-art {
+    height: 190px;
+    overflow: hidden;
+  }
+  .access-art .passport-stage {
+    width: 210px;
+  }
+  .access-art > svg {
+    width: 96px;
+  }
+  .access-copy {
+    gap: 14px;
+  }
+  .access-copy > svg {
     display: none;
   }
   .actions {
@@ -504,16 +558,6 @@ input::placeholder {
   }
   .brand {
     font-size: 21px;
-  }
-}
-:root[data-theme="dark"] {
-  .portal {
-    background: #101113;
-    color: white;
-  }
-  .portal a:not(.brand, .primary),
-  .portal button {
-    color: #78baff;
   }
 }
 .categories {

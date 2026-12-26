@@ -24,6 +24,7 @@ import { account, db } from "./identity";
 import Theme from "./board-theme";
 import { places, src } from "./places";
 import "./board.css";
+import "./workspace.css";
 export type Props = {
   searchParams: Promise<{
     section?: string;
@@ -164,6 +165,14 @@ export async function Board({
   const destination = places.findIndex(
     (p) => p[0].toLowerCase() === upcoming[0]?.destination.toLowerCase(),
   );
+  const bookings = home
+    ? (
+        await db.query(
+          `SELECT count(*)::int AS total FROM "Booking" WHERE ($1 OR owner=$2) AND status IN ('Confirmed','Checked in') AND departure >= CURRENT_DATE`,
+          [admin, user.id],
+        )
+      ).rows[0].total
+    : 0;
   const stats: [Tab, string, number][] = admin
     ? [
         ["Travellers", "Total travellers", travellers.length],
@@ -180,9 +189,9 @@ export async function Board({
         ["Support", "Open requests", pending],
       ]
     : [
-        ["Trips", "Current & upcoming", upcoming.length],
+        ["Trips", "Current & upcoming trips", upcoming.length],
         ["Saved", "Saved places", saved.length],
-        ["Contacts", "Trusted contacts", contacts.length],
+        ["Bookings", "Current & upcoming stays", bookings],
         ["Support", "Open requests", pending],
       ];
   const list = travellers.filter(
@@ -192,23 +201,15 @@ export async function Board({
         v.toLowerCase().includes((params.q || "").toLowerCase()),
       ),
   );
-  const bookings = home
-    ? (
-        await db.query(
-          `SELECT count(*)::int AS total FROM "Booking" WHERE ($1 OR owner=$2) AND status IN ('Confirmed','Checked in') AND departure >= CURRENT_DATE`,
-          [admin, user.id],
-        )
-      ).rows[0].total
-    : 0;
   const display = user.name || user.email.split("@")[0];
   return (
-    <div className="board">
+    <div className="board workspace">
       <aside>
         <Link href="/" className="brand">
           <Navigation fill="currentColor" />
           Voyara
         </Link>
-        <nav>
+        <nav aria-label="Dashboard">
           {links.map((t) => {
             const Icon = tabs[t];
             return (
@@ -241,7 +242,15 @@ export async function Board({
             {display[0].toUpperCase()}
           </a>
         </div>
-        <h1>{home ? (admin ? "Operations" : "Hello, " + display) : tab}</h1>
+        <div className="workspace-title">
+          <h1>{home ? (admin ? "Operations" : "Hello, " + display) : tab}</h1>
+          {home && (
+            <a className="v-button" href={url(admin ? "Hotels" : "Stays")}>
+              {admin ? "Manage hotels" : "Find a stay"}
+              <ArrowUpRight />
+            </a>
+          )}
+        </div>
         {tab === "Intelligence" && <Assistant admin={admin} />}
         {params.message && (
           <p className="feedback" role="status">
@@ -257,45 +266,60 @@ export async function Board({
         {home && (
           <>
             {!admin && (
-              <div
-                className="banner"
-                style={
-                  destination >= 0
-                    ? {
-                        backgroundImage:
-                          "linear-gradient(90deg,#101d30ca,transparent),url(" +
-                          src(destination) +
-                          ")",
-                      }
-                    : undefined
-                }
-              >
-                <small>
-                  {upcoming.length ? "NEXT TRIP" : "YOUR NEXT ESCAPE"}
-                </small>
-                <h2>{upcoming[0]?.destination || "Where to next?"}</h2>
-                <p>
-                  {upcoming.length
-                    ? upcoming[0].start + " – " + upcoming[0].finish
-                    : "Choose a place and set your dates."}
-                </p>
-                <a href={url("Trips")}>
-                  {upcoming.length ? "View trips" : "Plan a trip"}{" "}
-                  <ArrowUpRight />
-                </a>
+              <div className="journey">
+                <div
+                  className="banner"
+                  style={
+                    destination >= 0
+                      ? {
+                          backgroundImage:
+                            "linear-gradient(90deg,#071529ed,#101d3040),url(" +
+                            src(destination) +
+                            ")",
+                        }
+                      : undefined
+                  }
+                >
+                  <small>
+                    {upcoming.length ? "NEXT TRIP" : "YOUR NEXT ESCAPE"}
+                  </small>
+                  <h2>{upcoming[0]?.destination || "Where to next?"}</h2>
+                  <p>
+                    {upcoming.length
+                      ? upcoming[0].start + " – " + upcoming[0].finish
+                      : "Choose a place and set your dates."}
+                  </p>
+                  <a href={url("Trips")}>
+                    {upcoming.length ? "View trips" : "Plan a trip"}{" "}
+                    <ArrowUpRight />
+                  </a>
+                </div>
+
+                <section className="safety">
+                  <ShieldCheck size={32} />
+                  <h2>Travel safety</h2>
+                  <p>
+                    {contacts.length
+                      ? contacts.length +
+                        " trusted contact" +
+                        (contacts.length === 1 ? "" : "s")
+                      : "Add someone you trust before you leave."}
+                  </p>
+                  <a href={url("Contacts")}>
+                    {contacts.length ? "Manage contacts" : "Add a contact"} →
+                  </a>
+                  <Link href="/#overview">
+                    Digital passport · Preview <ArrowUpRight size={16} />
+                  </Link>
+                </section>
               </div>
             )}
-            <section className="row">
-              <div>
+            {admin && (
+              <section className="row">
                 <b>{bookings} current or upcoming reservations</b>
-                <p>
-                  <a href="?section=Bookings">Manage bookings →</a>
-                </p>
-              </div>
-              <a href={admin ? "?section=Hotels" : "?section=Stays"}>
-                {admin ? "Hotel inventory" : "Find a stay"} →
-              </a>
-            </section>
+                <a href={url("Bookings")}>Manage bookings →</a>
+              </section>
+            )}
             <div className="metrics">
               {stats.map(([t, title, count]) => {
                 const Icon =

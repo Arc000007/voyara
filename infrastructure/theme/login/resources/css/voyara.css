@@ -23,3 +23,8 @@ ol{padding-left:20px}
 html,html.login-pf{background:none!important}
 body.login-pf,html.login-pf body{background:linear-gradient(135deg,#edf4ff,#fafbfd,#e4edfa)!important}
 @media(prefers-color-scheme:dark){html.login-pf body{background:#111317!important}}
+:focus-visible{outline:3px solid var(--blue);outline-offset:4px}
+.card-pf{border-top:4px solid var(--blue)}
+input:not([type=submit]):focus{border-color:var(--blue)}
+input[type=submit]:hover,button[type=submit]:hover{filter:brightness(.92)}
+@media(prefers-color-scheme:dark){html{color-scheme:dark}.kc-feedback-text,.pf-c-form__helper-text{color:#ff9999}}
