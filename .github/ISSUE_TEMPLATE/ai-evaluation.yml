@@ -1,0 +1,26 @@
+name: Intelligence evaluation
+description: Document the intelligence evaluation for Voyara.
+labels: ["type: testing"]
+assignees: ["Arc000007"]
+body:
+  - type: markdown
+    attributes:
+      value: Omit credentials, personal data, private conversations and live verification links.
+  - type: textarea
+    id: detail-0
+    attributes:
+      label: Scenario and sanitized input
+    validations:
+      required: true
+  - type: textarea
+    id: detail-1
+    attributes:
+      label: Expected sources and tool choices
+    validations:
+      required: true
+  - type: textarea
+    id: detail-2
+    attributes:
+      label: Observed results and reproducibility
+    validations:
+      required: true

@@ -1,0 +1,26 @@
+name: Bug report
+description: Document the bug report for Voyara.
+labels: ["type: bug"]
+assignees: ["Arc000007"]
+body:
+  - type: markdown
+    attributes:
+      value: Omit credentials, personal data, private conversations and live verification links.
+  - type: textarea
+    id: detail-0
+    attributes:
+      label: Steps to reproduce
+    validations:
+      required: true
+  - type: textarea
+    id: detail-1
+    attributes:
+      label: Expected and observed results
+    validations:
+      required: true
+  - type: textarea
+    id: detail-2
+    attributes:
+      label: Environment and affected version
+    validations:
+      required: true

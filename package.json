@@ -18,7 +18,10 @@
     "db:migrate": "prisma migrate deploy",
     "db:generate": "prisma generate",
     "check": "prisma validate && npm run db:generate && npm run lint && npm run typecheck && npm run build",
-    "smoke": "node scripts/smoke.mjs"
+    "smoke": "node scripts/smoke.mjs",
+    "quality": "node scripts/check-tracked.mjs && node scripts/check-parity.mjs && npm audit --omit=dev --audit-level=high && npm run check",
+    "verify:snapshot": "sh scripts/verify-snapshot.sh",
+    "test:integration": "npm run smoke && node scripts/auth-test.mjs && node scripts/dashboard-test.mjs && node scripts/booking-test.mjs && node scripts/ai-test.mjs"
   },
   "dependencies": {
     "@ai-sdk/google": "3.0.156",
