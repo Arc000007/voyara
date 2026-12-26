@@ -14,6 +14,12 @@ All five programs below are migration requirements. None is certified deployed o
 
 Reconstruct the workspace from reviewed specifications. Only the temporary-access program has a tracked child Cargo manifest. Treat Anchor configuration, deployment JSON, hardcoded destinations and manually encoded interfaces as unverified. The old devnet script writes frontend metadata. Validate a clean build, generated interfaces, chain identity, deployed bytecode or program identity and independent receipts on a local validator and local EVM.
 
+## Phase 11 local evidence
+
+The [isolated workspace](../../chains/README.md) generates ABI and IDL files from source. [Anvil](../../chains/tests/evm.mjs) checks local chain identity, registry and escrow deployment, four settlement outcomes, event replay and withdrawals. [LiteSVM](../../chains/tests/solana.mjs) exercises signed transitions, failure cases and replay. [Agave](../../chains/tests/validator.mjs) independently checks the three genesis-loaded executables and confirmed transactions on a disposable ledger with external networking disabled.
+
+These checks cover local infrastructure. They do not certify a commercial escrow, an official complaint, a minted token or an emergency response. Domain integrations and their acceptance tests remain tracked separately.
+
 ## Reconciliation
 
 Bind a single local network, contract version and unique operation ID to each intent. Verify network, parties, amount, event and confirmation before updating domain state. Deduplicate retries, handle dropped submissions and recheck events after restart. Quarantine disagreement for review. Test double submission, stale inventory, rejected signatures, cancelled transfers and failed payouts. A wallet balance change or a transaction string alone cannot confirm a reservation.
