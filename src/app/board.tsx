@@ -1,3 +1,4 @@
+import Wallets from "./wallets";
 import { duties, zones } from "./access";
 import Assistant from "./intelligence/assistant";
 import { Sparkles } from "lucide-react";
@@ -161,6 +162,15 @@ export async function Board({
       mine,
     )
   ).rows;
+  const wallets =
+    tab === "Account" && !admin
+      ? (
+          await db.query(
+            'SELECT network,address FROM "Wallet" WHERE owner=$1',
+            mine,
+          )
+        ).rows
+      : [];
   const audit =
     tab === "Account" && user.duty === "AUDITOR"
       ? (
@@ -693,6 +703,11 @@ export async function Board({
                     <a href={url("Contacts")}>Trusted contacts →</a>
                     <Link href="/#overview">Digital passport · Preview</Link>
                   </section>
+                  <Wallets
+                    initial={Object.fromEntries(
+                      wallets.map((w) => [w.network, w.address]),
+                    )}
+                  />
                   {user.duty === "AUDITOR" && (
                     <section>
                       <h2>Redacted activity</h2>

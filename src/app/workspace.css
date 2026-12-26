@@ -282,3 +282,19 @@
   max-height: 32rem;
   overflow: auto;
 }
+.workspace .wallet-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+.workspace .wallet-actions button {
+  padding: 10px 18px;
+}
+.workspace .wallet-actions button + button {
+  color: var(--action);
+  background: var(--tint);
+}
+.workspace .wallet-actions button:disabled {
+  opacity: 0.6;
+}
