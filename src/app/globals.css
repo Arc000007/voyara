@@ -3,10 +3,10 @@ html {
   scroll-behavior: smooth;
 }
 .site {
-  --bg: #fff;
-  --ink: #18191b;
-  --muted: #5d6268;
-  --wash: #f3f4f6;
+  --bg: var(--surface);
+  --ink: var(--text);
+  --muted: var(--secondary);
+  --wash: var(--canvas);
   background: var(--bg);
   color: var(--ink);
   font:
@@ -19,13 +19,6 @@ html {
     background 0.35s,
     color 0.35s;
   padding: 0 max(4vw, (100vw - 1560px)/2);
-}
-.dark {
-  --bg: #101113;
-  --ink: #fafafa;
-  --muted: #b4bac2;
-  --wash: #232528;
-  color-scheme: dark;
 }
 header,
 nav,
@@ -237,7 +230,7 @@ input {
 }
 label:focus-within,
 :focus-visible {
-  outline: 3px solid #418ffc;
+  outline: 3px solid var(--focus);
   outline-offset: 3px;
 }
 .cards {
@@ -513,7 +506,7 @@ input::placeholder {
     font-size: 21px;
   }
 }
-@media (prefers-color-scheme: dark) {
+:root[data-theme="dark"] {
   .portal {
     background: #101113;
     color: white;

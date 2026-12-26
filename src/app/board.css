@@ -1,11 +1,11 @@
 .board {
-  --ink: #161922;
-  --bg: #f4f6fa;
-  --paper: #fff;
-  --muted: #59677e;
-  --accent: #0065d6;
-  --line: #8894a92a;
-  --ice: #e7f1ff;
+  --ink: var(--text);
+  --bg: var(--canvas);
+  --paper: var(--surface);
+  --muted: var(--secondary);
+  --accent: var(--action);
+  --line: var(--hairline);
+  --ice: var(--tint);
   display: grid;
   grid-template-columns: 238px minmax(0, 1fr);
   background: var(--bg);
@@ -17,15 +17,6 @@
     "Helvetica Neue",
     sans-serif;
   overflow-wrap: anywhere;
-}
-.board:has(.night) {
-  --ink: #f8f9ff;
-  --bg: #101114;
-  --paper: #1c1f25;
-  --muted: #bac5d6;
-  --accent: #80baff;
-  --ice: #213456;
-  color-scheme: dark;
 }
 .board aside {
   position: sticky;
