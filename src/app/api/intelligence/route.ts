@@ -4,6 +4,7 @@ import {
   conversations,
   resolveLocation,
 } from "../../intelligence/memory";
+import { benchmark, latest } from "../../intelligence/evaluation";
 import { generateText, tool } from "ai";
 import { createGroq } from "@ai-sdk/groq";
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
@@ -59,7 +60,7 @@ export async function GET(req: Request) {
     user.role === "ADMIN"
       ? (
           await store.query(
-            `SELECT mode,count(*)::int AS runs,round(avg(ms))::int AS latency,sum(calls)::int AS calls,round(avg(hits),1) AS hits FROM runs WHERE started>now()-interval '7 days' GROUP BY mode`,
+            `SELECT mode,count(*)::int AS runs,round(avg(ms))::int AS latency,percentile_disc(0.95) WITHIN GROUP (ORDER BY ms) AS p95,sum(calls)::int AS calls,round(avg(hits),1) AS hits FROM runs WHERE started>now()-interval '7 days' GROUP BY mode`,
           )
         ).rows
       : [];
@@ -68,6 +69,7 @@ export async function GET(req: Request) {
       ...providers(),
       metrics,
       chats: await conversations(user.id),
+      reports: user.role === "ADMIN" ? await latest() : [],
     },
     { headers: { "Cache-Control": "no-store" } },
   );
@@ -79,6 +81,10 @@ export async function POST(req: Request) {
   if (!user) return new Response(null, { status: 401 });
   const started = Date.now();
   const raw = await req.json().catch(() => null);
+  if (raw?.action === "evaluate") {
+    if (user.role !== "ADMIN") return new Response(null, { status: 403 });
+    return Response.json(await benchmark());
+  }
   const parsed = input.safeParse(raw);
   const error = (text: string) =>
     Response.json({ error: text }, { status: 400 });
