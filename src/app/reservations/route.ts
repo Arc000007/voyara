@@ -29,6 +29,16 @@ export async function POST(req: Request) {
   let committed = false;
   try {
     await query("BEGIN");
+    if (
+      action === "reserve" &&
+      !(
+        await query(
+          `SELECT id FROM "User" WHERE id=$1 AND status='ACTIVE' FOR SHARE`,
+          [user.id],
+        )
+      ).rowCount
+    )
+      return deny();
     if (action === "reserve" || (action === "room" && id))
       await query('SELECT id FROM "Room" WHERE id=$1 FOR UPDATE', [id]);
     if (action === "amend")

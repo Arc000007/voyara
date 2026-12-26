@@ -1,3 +1,4 @@
+import { duties, zones } from "../access";
 import { NextResponse } from "next/server";
 import { account, db, key, origin } from "../identity";
 import { places } from "../places";
@@ -26,20 +27,47 @@ export async function POST(req: Request) {
   const owner = user.id;
   try {
     if (action === "profile") {
-      if (!name || name.length > 60) return invalid();
+      const zone = field("zone") || user.zone;
+      if (!zones.includes(zone) || !name || name.length > 60) return invalid();
       await db.query(
-        'UPDATE "User" SET name=$1,"updatedAt"=now() WHERE id=$2',
-        [name, owner],
+        'UPDATE "User" SET name=$1,zone=$3,"updatedAt"=now() WHERE id=$2',
+        [name, owner, zone],
       );
+    } else if (action === "endSession") {
+      if (
+        !id ||
+        !(
+          await db.query(
+            'DELETE FROM "Session" WHERE handle=$1 AND "userId"=$2 AND digest<>$3',
+            [id, owner, await key()],
+          )
+        ).rowCount
+      )
+        return denied();
+      return back("Session signed out.");
     } else if (action === "sessions") {
       await db.query('DELETE FROM "Session" WHERE "userId"=$1 AND digest<>$2', [
         owner,
         await key(),
       ]);
       return back("Other app sessions signed out.");
-    } else if (admin) {
-      if (!id) return invalid();
+    } else if (admin || action === "requestDeletion") {
+      const requesting = action === "requestDeletion";
+      if (requesting && (admin || field("confirm") !== "DELETE" || id))
+        return denied();
+      if (!requesting && !id) return invalid();
+      const targetId = requesting ? owner : id;
+      const duty = field("duty");
+      if (
+        action === "assign" &&
+        duty !== "NONE" &&
+        !Object.hasOwn(duties, duty)
+      )
+        return denied();
       const labels: Record<string, string> = {
+        assign: duty === "NONE" ? "Duty removed" : "Duty assigned · " + duty,
+        requestDeletion: "Deletion requested",
+        erase: "App data erased",
         suspend: "Account suspended",
         activate: "Account reactivated",
         revoke: "Sessions revoked",
@@ -52,28 +80,88 @@ export async function POST(req: Request) {
       const client = await db.connect();
       try {
         await client.query("BEGIN");
-        const target =
-          action === "reply"
-            ? await client.query(
-                'UPDATE "Ticket" SET reply=$1 WHERE id=$2 AND reply IS NULL RETURNING owner',
-                [reply, id],
+        let target;
+        if (requesting || action === "erase") {
+          const status = requesting ? "ACTIVE" : "DELETION_REQUESTED";
+          const locked = await client.query(
+            `SELECT id FROM "User" WHERE role='USER' AND id=$1 AND status=$2 FOR UPDATE`,
+            [targetId, status],
+          );
+          if (
+            !locked.rowCount ||
+            (action === "erase" && field("confirm") !== "ERASE")
+          ) {
+            await client.query("ROLLBACK");
+            return denied();
+          }
+          if (
+            (
+              await client.query(
+                `SELECT 1 FROM "Booking" WHERE owner=$1 AND status IN ('Confirmed','Checked in') LIMIT 1`,
+                [targetId],
               )
-            : await client.query(
-                `UPDATE "User" SET status=CASE WHEN $1='suspend' THEN 'SUSPENDED'::"AccountStatus" WHEN $1='activate' THEN 'ACTIVE'::"AccountStatus" ELSE status END,"updatedAt"=now()
+            ).rowCount
+          ) {
+            await client.query("ROLLBACK");
+            return back("Resolve confirmed or checked-in bookings first.");
+          }
+          if (!requesting) {
+            for (const table of [
+              "Trip",
+              "Ticket",
+              "Contact",
+              "Conversation",
+              "Booking",
+              "Event",
+            ])
+              await client.query('DELETE FROM "' + table + '" WHERE owner=$1', [
+                targetId,
+              ]);
+          }
+          target = await client.query(
+            requesting
+              ? `UPDATE "User" SET duty=NULL,status='DELETION_REQUESTED',"updatedAt"=now() WHERE id=$1 RETURNING id AS owner`
+              : `UPDATE "User" SET status='DELETED',name='',email=id::text||'@deleted.invalid',saved='{}',zone='UTC',"updatedAt"=now() WHERE id=$1 RETURNING id AS owner`,
+            [targetId],
+          );
+        } else if (action === "assign") {
+          target = await client.query(
+            `UPDATE "User" SET duty=$1,"updatedAt"=now() WHERE role='USER' AND status='ACTIVE' AND id=$2 RETURNING id AS owner`,
+            [duty === "NONE" ? null : duty, id],
+          );
+        } else
+          target =
+            action === "reply"
+              ? await client.query(
+                  'UPDATE "Ticket" SET reply=$1 WHERE id=$2 AND reply IS NULL RETURNING owner',
+                  [reply, id],
+                )
+              : await client.query(
+                  `UPDATE "User" SET duty=CASE WHEN $1='suspend' THEN NULL ELSE duty END,status=CASE WHEN $1='suspend' THEN 'SUSPENDED'::"AccountStatus" WHEN $1='activate' THEN 'ACTIVE'::"AccountStatus" ELSE status END,"updatedAt"=now()
  WHERE role='USER' AND id=$2 AND (($1='activate' AND status='SUSPENDED') OR ($1 IN ('revoke','suspend') AND status='ACTIVE')) RETURNING id AS owner`,
-                [action, id],
-              );
+                  [action, id],
+                );
         if (!target.rowCount) {
           await client.query("ROLLBACK");
           return back("Record already changed. Refresh and try again.");
         }
-        if (action === "suspend" || action === "revoke")
-          await client.query('DELETE FROM "Session" WHERE "userId"=$1', [id]);
+        if (action !== "reply" && action !== "activate")
+          await client.query('DELETE FROM "Session" WHERE "userId"=$1', [
+            targetId,
+          ]);
         await client.query(
           'INSERT INTO "Event"(owner,actor,action) VALUES($1,$2,$3)',
           [target.rows[0].owner, user.email, labels[action]],
         );
         await client.query("COMMIT");
+        if (requesting) {
+          const response = NextResponse.redirect(
+            origin + "/login?deletion=requested",
+            303,
+          );
+          response.cookies.delete("voyara");
+          return response;
+        }
         return back(labels[action] + ".");
       } catch (error) {
         await client.query("ROLLBACK");
