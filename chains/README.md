@@ -36,3 +36,9 @@ The first run downloads public dependencies. Keep the compiler outside the repos
 This workspace is for repeatable local tests. The reviewer is trusted for reputation and arbitration. A test signer proves control of a synthetic account only. Real issuer and officer assignment, wallet linking, independent agency acknowledgement and database reconciliation belong to the later application phases. The pass is an issuer-controlled entitlement with an immutable holder. No NFT is minted. No transaction here issues a government identity or creates an official complaint.
 
 A failed run must not update an app record. Discard its local output and rerun with a fresh ledger. No web database rollback is necessary. The test replay checks one run's receipts. Durable outbox recovery and dropped-transaction handling remain application integration work. Never deploy these development contracts to a public network or fund them with assets of value.
+
+## Visit passport lifecycle
+
+The Phase 13 local contract binds an opaque, independently random reference to a holder and a half-open visit window. Only the deploying test issuer can issue or replace a reference. The issuer or holder can revoke it. Renewal retires the previous reference atomically and cannot restore a revoked one. An expired credential can be renewed after a fresh review.
+
+The [Anvil test](tests/evm.mjs) checks the confirmed issuance event, holder, exact start and expiry boundaries, duplicate references, unauthorized changes, renewal and revocation. It uses deterministic fixture labels for reproducibility. The application must use fresh random references, verify the visit and linked wallet privately, and reconcile the confirmed receipt before showing an issued credential. The contract alone does not provide issuance through the web app or a government identity.
