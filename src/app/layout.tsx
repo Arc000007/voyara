@@ -1,4 +1,5 @@
 import "./globals.css";
+import "./design.css";
 
 export const metadata = {
   title: "Voyara • Explore destinations",
@@ -8,7 +9,15 @@ export const metadata = {
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "try{if(localStorage.getItem('voyara-theme')==='dark')document.documentElement.dataset.theme='dark'}catch{}",
+          }}
+        />
+      </head>
       <body>{children}</body>
     </html>
   );

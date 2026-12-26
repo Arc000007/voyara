@@ -1,4 +1,5 @@
 "use client";
+import Theme from "./board-theme";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -8,10 +9,8 @@ import {
   ChevronRight,
   Heart,
   MapPin,
-  Moon,
   Navigation,
   Search,
-  Sun,
   X,
 } from "lucide-react";
 
@@ -23,7 +22,6 @@ export default function Landing({
   role: string;
   initial: string[];
 }) {
-  const [dark, setDark] = useState(false);
   const [slide, setSlide] = useState(0);
   const [saved, setSaved] = useState<string[]>(initial);
   const [onlySaved, filter] = useState(false);
@@ -36,7 +34,6 @@ export default function Landing({
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
       try {
-        setDark(localStorage.getItem("voyara-theme") === "dark");
         if (role === "USER") return;
         const names = JSON.parse(localStorage.getItem("voyara-saved") || "[]");
         if (Array.isArray(names)) setSaved(names);
@@ -97,7 +94,7 @@ export default function Landing({
       ),
   );
   return (
-    <div className={dark ? "site dark" : "site"} id="top">
+    <div className="site" id="top">
       <header>
         <a className="brand" href="#top">
           <Navigation fill="currentColor" />
@@ -137,16 +134,7 @@ export default function Landing({
           >
             <Search />
           </button>
-          <button
-            className="theme"
-            aria-label={dark ? "Light mode" : "Dark mode"}
-            onClick={() => {
-              setDark(!dark);
-              store("voyara-theme", dark ? "light" : "dark");
-            }}
-          >
-            {dark ? <Sun /> : <Moon />}
-          </button>
+          <Theme />
         </div>
       </header>
       <main>
