@@ -29,6 +29,7 @@ enum AccountStatus {
 }
 
 model User {
+  passports       Passport[]
   wallets         Wallet[]
   duty            Duty?
   zone            String         @default("Asia/Kolkata")
@@ -185,4 +186,21 @@ model WalletChallenge {
   network String
   address String
   expires DateTime
+}
+
+model Passport {
+  ref         String   @id
+  owner       String   @db.Uuid
+  user        User     @relation(fields: [owner], references: [id], onDelete: Cascade)
+  trip        String   @db.Uuid
+  contact     String   @db.Uuid
+  destination String
+  holder      String
+  start       Float
+  end         Float
+  contract    String
+  hash        String   @unique
+  created     DateTime @default(now())
+
+  @@index([owner, created])
 }

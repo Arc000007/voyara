@@ -1,0 +1,63 @@
+import { request } from "node:http";
+export type Visit = {
+  ref: string;
+  holder: string;
+  start: number;
+  end: number;
+  contract: string;
+  hash: string;
+  trip: string;
+  contact: string;
+  destination: string;
+};
+type Proof = {
+  status: "active" | "scheduled" | "expired" | "revoked";
+  block: number;
+  hash?: string;
+  address?: string;
+};
+export async function issuer(
+  action: string,
+  visit?: Partial<Visit>,
+  previous?: Visit,
+): Promise<Proof | null> {
+  const publicFields = (v?: Partial<Visit>) =>
+    v && {
+      ref: v.ref,
+      holder: v.holder,
+      start: v.start,
+      end: v.end,
+      contract: v.contract,
+      hash: v.hash,
+    };
+  return new Promise((resolve) => {
+    const req = request(
+      {
+        socketPath: process.cwd() + "/chains/build/issuer.sock",
+        method: "POST",
+        timeout: 12000,
+      },
+      (res) => {
+        let data = "";
+        res.on("data", (v) => (data += v));
+        res.on("error", () => resolve(null));
+        res.on("end", () => {
+          try {
+            resolve(res.statusCode === 200 ? JSON.parse(data) : null);
+          } catch {
+            resolve(null);
+          }
+        });
+      },
+    );
+    req.on("timeout", () => req.destroy());
+    req.on("error", () => resolve(null));
+    req.end(
+      JSON.stringify({
+        action,
+        visit: publicFields(visit),
+        previous: publicFields(previous),
+      }),
+    );
+  });
+}
