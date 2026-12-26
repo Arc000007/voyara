@@ -1,3 +1,7 @@
+import { cookies } from "next/headers";
+import Theme from "./board-theme";
+import Passport from "./passport";
+import "./welcome.css";
 import Link from "next/link";
 import { account } from "./identity";
 import { redirect } from "next/navigation";
@@ -10,18 +14,25 @@ export async function Portal({
   admin: boolean;
   error?: string;
 }) {
-  const user = await account();
+  const user = (await cookies()).has("voyara") ? await account() : null;
   if (user?.role === (admin ? "ADMIN" : "USER") && !error)
     redirect(admin ? "/admin/dashboard" : "/dashboard");
   return (
     <main className="portal">
-      <section>
+      <header>
         <Link href="/" className="brand">
           <Navigation fill="currentColor" />
           Voyara
         </Link>
-        <div>
+        <Theme />
+      </header>
+      <section className="v-panel">
+        <div className="access-art">
+          {admin ? <ShieldCheck size={148} strokeWidth={1.2} /> : <Passport />}
+        </div>
+        <div className="access-copy">
           {admin ? <ShieldCheck size={36} /> : <UserRound size={36} />}
+          <small>{admin ? "Operations" : "Traveller"}</small>
           <h1>{admin ? "Admin sign in" : "Welcome back"}</h1>
           <p>
             {admin
@@ -36,7 +47,7 @@ export async function Portal({
             </p>
           )}
           <a
-            className="primary"
+            className="v-button"
             href={"/auth/start" + (admin ? "?portal=admin" : "")}
           >
             {admin ? "Continue as admin" : "Continue with email"}
@@ -46,9 +57,8 @@ export async function Portal({
             {admin ? "Traveller sign in" : "Administrator sign in"}
           </a>
         </div>
-        <Link href="/">← Back to discover</Link>
       </section>
-      <div className={admin ? "photo city" : "photo"}></div>
+      <Link href="/">← Back to discover</Link>
     </main>
   );
 }
