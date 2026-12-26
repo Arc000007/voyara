@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { Copy, Navigation } from "lucide-react";
 import type { Visit } from "./visit";
@@ -15,6 +15,13 @@ export default function VisitCard({
   contact: string;
 }) {
   const [notice, setNotice] = useState("");
+  const [code, setCode] = useState("");
+  const [loading, setLoading] = useState(false);
+  useEffect(() => {
+    if (!code) return;
+    const timer = setTimeout(() => setCode(""), 60000);
+    return () => clearTimeout(timer);
+  }, [code]);
   const dates = new Intl.DateTimeFormat("en-GB", {
     dateStyle: "medium",
     timeZone: "UTC",
@@ -39,16 +46,51 @@ export default function VisitCard({
             </p>
           </div>
           {status === "active" && (
-            <QRCodeSVG
-              className="visit-code"
-              size={164}
-              marginSize={4}
-              title="Passport reference"
-              value={"voyara:visit:v1:" + visit.ref}
-            />
+            <button
+              disabled={loading}
+              className="v-button"
+              onClick={async () => {
+                setCode("");
+                setNotice("");
+                setLoading(true);
+                try {
+                  const r = await fetch("/api/verify", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ action: "present", ref: visit.ref }),
+                  });
+                  if (!r.ok) throw Error();
+                  setCode((await r.json()).code);
+                } catch {
+                  setNotice(
+                    "Could not present this visit. Check your wallet and refresh.",
+                  );
+                } finally {
+                  setLoading(false);
+                }
+              }}
+            >
+              {code ? "Replace code" : "Show one-time QR"}
+            </button>
+          )}
+          {status === "active" && code && (
+            <>
+              <QRCodeSVG
+                className="visit-code"
+                size={164}
+                marginSize={4}
+                title="Single-use verification"
+                value={"voyara:check:v1:" + code}
+              />
+              <div>
+                Valid once for up to 60 seconds
+                <p className="manual-code">{code}</p>
+              </div>
+            </>
           )}
         </div>
       </div>
+      <p role="status">{notice}</p>
       <p>Trusted contact · {contact}</p>
       <details>
         <summary>Explore local receipt</summary>
@@ -78,7 +120,6 @@ export default function VisitCard({
           <Copy />
           Copy reference
         </button>
-        <p role="status">{notice}</p>
       </details>
       {block && status !== "revoked" && (
         <details>
