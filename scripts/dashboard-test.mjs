@@ -1,3 +1,4 @@
+import { testWallets } from "./wallet-test.mjs";
 import "dotenv/config";
 import { chromium } from "playwright";
 import { Pool } from "pg";
@@ -107,6 +108,7 @@ try {
       403,
     );
   await shot(p, "account-light");
+  await testWallets(origin, p, other, a);
   await travel("Support");
   await fill(p, "message", "Can I edit my travel dates?");
   await click(p, "Send request");
