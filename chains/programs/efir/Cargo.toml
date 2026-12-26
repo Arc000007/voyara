@@ -1,0 +1,19 @@
+[package]
+name = "efir"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "lib"]
+
+[dependencies]
+anchor-lang = { workspace = true }
+
+[features]
+idl-build = ["anchor-lang/idl-build"]
+no-entrypoint = []
+cpi = ["no-entrypoint"]
+
+[lints]
+workspace = true
