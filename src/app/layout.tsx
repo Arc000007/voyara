@@ -2,9 +2,9 @@ import "./globals.css";
 import "./design.css";
 
 export const metadata = {
-  title: "Voyara • Explore destinations",
+  title: "Voyara — Tourist safety and travel planning",
   description:
-    "Discover travel ideas and save your favourite places with Voyara.",
+    "Plan trips, manage trusted contacts and preview blockchain travel credentials.",
 };
 
 export default function Layout({ children }: { children: React.ReactNode }) {
