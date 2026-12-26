@@ -1,0 +1,22 @@
+{
+  "name": "voyara-local-chains",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@foundry-rs/anvil": "1.7.1",
+    "@solana-program/system": "0.16.0",
+    "@solana/kit": "8.7.0",
+    "ethers": "6.18.0",
+    "litesvm": "1.6.5",
+    "solc": "0.8.39"
+  },
+  "overrides": {
+    "tmp": "0.2.7"
+  },
+  "scripts": {
+    "test:evm": "node tests/evm.mjs",
+    "test:solana": "cargo build --release --locked --target sbpf-solana-solana && node tests/solana.mjs",
+    "test:validator": "sh tests/validator.sh",
+    "test": "npm run test:evm && npm run test:solana && npm run test:validator"
+  }
+}
