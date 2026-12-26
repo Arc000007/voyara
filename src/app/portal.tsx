@@ -1,4 +1,3 @@
-import { cookies } from "next/headers";
 import Theme from "./board-theme";
 import Passport from "./passport";
 import "./welcome.css";
@@ -14,7 +13,7 @@ export async function Portal({
   admin: boolean;
   error?: string;
 }) {
-  const user = (await cookies()).has("voyara") ? await account() : null;
+  const user = await account();
   if (user?.role === (admin ? "ADMIN" : "USER") && !error)
     redirect(admin ? "/admin/dashboard" : "/dashboard");
   return (

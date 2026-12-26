@@ -31,6 +31,7 @@ export async function key() {
   return digest((await cookies()).get("voyara")?.value || "");
 }
 export async function account() {
+  if (!(await cookies()).get("voyara")?.value) return undefined;
   const result = await db.query(
     `UPDATE "Session" s SET seen=now() FROM "User" u
  WHERE s.digest=$1 AND u.id=s."userId" AND u.status='ACTIVE' AND expires>now()
