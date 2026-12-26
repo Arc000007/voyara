@@ -1,0 +1,15 @@
+#!/bin/sh
+set -eu
+check=""
+while read -r local_ref sha remote_ref old_sha; do
+  case "$remote_ref" in
+    refs/heads/main) echo "Use a reviewed pull request for main." >&2; exit 1 ;;
+    refs/heads/*|refs/tags/*)
+      [ "$local_ref" = "(delete)" ] && continue
+      [ "$(git rev-parse "$sha^{commit}")" = "$(git rev-parse HEAD)" ] || { echo "Push the checked-out commit separately." >&2; exit 1; }
+      check="$sha" ;;
+  esac
+done
+[ -n "$check" ] || exit 0
+git diff --quiet HEAD -- || { echo "Commit or set aside tracked changes first." >&2; exit 1; }
+exec sh scripts/verify-snapshot.sh
