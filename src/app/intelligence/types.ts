@@ -9,3 +9,24 @@ export type Answer = {
   action?: { title: string; url: string };
   ms: number;
 };
+
+export type Stay = {
+  arrival: string;
+  departure: string;
+  guests: number;
+  budget: number;
+};
+export type Turn = {
+  question: string;
+  answer: Answer;
+  location: string;
+  stay: Stay;
+  at: string;
+  shareable: boolean;
+};
+export type Chat = { id: string; revision: number; turns: Turn[] };
+export type Report = {
+  suite: string;
+  created: string;
+  results: { name: string; pass: boolean; ms: number }[];
+};
