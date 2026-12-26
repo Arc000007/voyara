@@ -1,3 +1,5 @@
+> Historical proposal. See the [current roadmap](roadmap.md) and [implementation notes](../README.md#voyara-intelligence).
+
 # Voyara local travel assistant · proposal for review
 
 This is a design proposal. No model, vector service or cloud account has been installed. The current booking path works independently of AI.

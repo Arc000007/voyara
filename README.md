@@ -1,5 +1,10 @@
 # Voyara
-Local development foundation by Archit Bagad. The landing page features local travel photography, destination search and browser-local favourites. No account or remote storage is required.
+
+Tourist safety, digital identity and travel management by Archit Bagad.
+
+Today the application supports authenticated dashboards, hotel reservations and a travel assistant. Blockchain credentials, emergency coordination and geofencing are planned. This build does not dispatch emergency assistance or file official reports.
+
+[Roadmap](docs/roadmap.md) · [Feature coverage](docs/audit/feature-parity.md) · [Original audit](docs/audit/original-project-audit.md) · [Blockchain readiness](docs/audit/blockchain-readiness.md) · [Architecture](docs/architecture/system-design.md) · [Decisions](docs/decisions/README.md) · [Quality checks](CONTRIBUTING.md) · [Security](SECURITY.md)
 
 ## Local setup
 Use Node 22.18+ or 24.11+ and Docker Compose v2 or newer. Start your local container engine first. The first install and image pulls require internet access.
