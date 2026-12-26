@@ -12,12 +12,15 @@ import {
 } from "lucide-react";
 import { places } from "../places";
 import { price } from "../dates";
-import type { Answer } from "./types";
+import type { Answer, Chat, Report } from "./types";
 import "./assistant.css";
 type Status = {
   groq: boolean;
   gemini: boolean;
+  chats: { id: string; title: string }[];
+  reports: Report[];
   metrics: {
+    p95: number;
     mode: string;
     runs: number;
     latency: number;
@@ -34,6 +37,62 @@ export default function Assistant({ admin }: { admin: boolean }) {
   const [history, setHistory] = useState<
     { question: string; answer: Answer }[]
   >([]);
+  const [active, setActive] = useState<{
+    id: string;
+    revision: number;
+    location: string;
+  }>();
+  async function manage(action: "open" | "delete" | "evaluate", id = "") {
+    if (
+      action === "delete" &&
+      !confirm("Delete this conversation permanently?")
+    )
+      return;
+    setBusy(true);
+    setFailure("");
+    try {
+      if (action === "evaluate") {
+        const res = await fetch("/api/intelligence", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action }),
+        });
+        if (!res.ok) throw Error();
+        const reports = await res.json();
+        setStatus((prev) => prev && { ...prev, reports });
+        return;
+      }
+      let chat: Chat | undefined;
+      if (id) {
+        const res = await fetch("/api/intelligence?id=" + id, {
+          method: action === "delete" ? "DELETE" : "GET",
+        });
+        if (!res.ok) throw Error();
+        if (action === "open") chat = await res.json();
+      }
+      const last = chat?.turns.at(-1);
+      form.current?.reset();
+      if (last)
+        for (const [name, value] of Object.entries(last.stay)) {
+          const field = form.current?.elements.namedItem(name);
+          if (field instanceof HTMLInputElement)
+            field.value = String(value || "");
+        }
+      setQ("");
+      setHistory(chat?.turns || []);
+      setActive(
+        chat && {
+          id: chat.id,
+          revision: chat.revision,
+          location: last?.location || "",
+        },
+      );
+    } catch {
+      setFailure("Could not complete this action. Refresh and try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
   const form = useRef<HTMLFormElement>(null);
   const end = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -56,6 +115,8 @@ export default function Assistant({ admin }: { admin: boolean }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...data,
+          chat: active?.id,
+          revision: active?.revision,
           question: text,
           provider,
           guests: Number(data.guests) || 1,
@@ -65,8 +126,14 @@ export default function Assistant({ admin }: { admin: boolean }) {
       if (res.status === 401) throw Error("Session expired. Sign in again.");
       const result = await res.json();
       if (!res.ok) throw Error(result.error || "Search failed.");
+      if (result.chat)
+        setActive({
+          id: result.chat,
+          revision: result.revision,
+          location: result.location,
+        });
       setHistory((prev) => [
-        ...prev.slice(-9),
+        ...prev.slice(-11),
         { question: text, answer: result },
       ]);
       setQ("");
@@ -111,9 +178,10 @@ export default function Assistant({ admin }: { admin: boolean }) {
             </option>
           </select>
           <button
-            aria-label="Clear conversation"
+            aria-label="New conversation"
             disabled={busy}
             onClick={() => {
+              setActive(undefined);
               setHistory([]);
               setQ("");
               setFailure("");
@@ -122,6 +190,30 @@ export default function Assistant({ admin }: { admin: boolean }) {
           >
             <RotateCcw />
           </button>
+        </div>
+        <div className="threads">
+          <select
+            aria-label="Conversations"
+            disabled={busy}
+            value={active?.id || ""}
+            onChange={(e) => manage("open", e.target.value)}
+          >
+            <option value="">New conversation</option>
+            {active && !status?.chats.some((c) => c.id === active.id) && (
+              <option value={active.id}>Current conversation</option>
+            )}
+            {status?.chats.map((c) => (
+              <option value={c.id} key={c.id}>
+                {c.title.slice(0, 70)}
+              </option>
+            ))}
+          </select>
+          {active?.location && <small>Remembering {active.location}</small>}
+          {active && (
+            <button disabled={busy} onClick={() => manage("delete", active.id)}>
+              Delete chat
+            </button>
+          )}
         </div>
         {!history.length && (
           <div className="greeting">
@@ -147,12 +239,20 @@ export default function Assistant({ admin }: { admin: boolean }) {
         )}
         <div aria-live="polite">
           {history.map(({ question, answer }, i) => (
-            <div className="exchange" key={i}>
+            <div
+              className="exchange"
+              key={(active?.id || "new") + ":" + i + question}
+            >
               <div className="bubble">{question}</div>
               <small>
                 {answer.mode} · {answer.tools.join(" · ")} · {answer.ms} ms
               </small>
               <p>{answer.text}</p>
+              {!!answer.offers.length && (
+                <small>
+                  Prices at search time. Check again before booking.
+                </small>
+              )}
               {answer.offers.map((o, j) => (
                 <a className="offer" key={j} href={o.url}>
                   <b>
@@ -308,12 +408,32 @@ export default function Assistant({ admin }: { admin: boolean }) {
             : "Only enter public travel questions. Your message and guide excerpts may go to " +
               (provider === "groq" ? "Groq and Gemini" : "Gemini") +
               ". Do not enter personal data."}{" "}
-          Set dates, guests and budget in Stay options. Each question is
-          independent.
+          Set dates, guests and budget in Stay options. Chats keep 12 travel
+          exchanges and expire after 30 inactive days. Personal trip and
+          operations lookups are excluded. Hosted answers can use up to three
+          previous exchanges with the same provider.
         </small>
       </section>
       {admin && (
         <section>
+          <h2>AI evaluation</h2>
+          <button disabled={busy} onClick={() => manage("evaluate")}>
+            Run local checks
+          </button>
+          {status?.reports.map((r) => (
+            <details key={r.created}>
+              <summary>
+                {r.suite} · {r.results.filter((t) => t.pass).length}/
+                {r.results.length} passed ·{" "}
+                {new Date(r.created).toLocaleString()}
+              </summary>
+              {r.results.map((t) => (
+                <p key={t.name}>
+                  {t.pass ? "Pass" : "Fail"} · {t.name} · {t.ms} ms
+                </p>
+              ))}
+            </details>
+          ))}
           <h2>Last seven days</h2>
           {status?.metrics.length ? (
             status.metrics.map((m) => (
@@ -321,7 +441,7 @@ export default function Assistant({ admin }: { admin: boolean }) {
                 <b>{m.mode}</b>
                 <p>
                   {m.runs} searches · {m.calls} model steps · {m.latency} ms
-                  average · {m.hits} sources per search
+                  average · {m.p95} ms p95 · {m.hits} sources per search
                 </p>
               </div>
             ))

@@ -20,16 +20,17 @@ enum AccountStatus {
 }
 
 model User {
-  id              String        @id @default(uuid()) @db.Uuid
-  identitySubject String        @unique
+  conversations   Conversation[]
+  id              String         @id @default(uuid()) @db.Uuid
+  identitySubject String         @unique
   email           String
-  role            Role          @default(USER)
-  status          AccountStatus @default(PENDING_VERIFICATION)
-  createdAt       DateTime      @default(now())
-  updatedAt       DateTime      @updatedAt
+  role            Role           @default(USER)
+  status          AccountStatus  @default(PENDING_VERIFICATION)
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
   sessions        Session[]
-  name            String        @default("")
-  saved           String[]      @default([])
+  name            String         @default("")
+  saved           String[]       @default([])
   trips           Trip[]
   bookings        Booking[]
   tickets         Ticket[]
@@ -133,4 +134,22 @@ model Booking {
 
   @@index([owner])
   @@index([room, arrival, departure])
+}
+
+model Conversation {
+  id       String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  owner    String   @db.Uuid
+  user     User     @relation(fields: [owner], references: [id], onDelete: Cascade)
+  turns    Json
+  revision Int      @default(1)
+  updated  DateTime @default(now())
+
+  @@index([owner, updated])
+}
+
+model Evaluation {
+  id      Int      @id @default(autoincrement())
+  created DateTime @default(now())
+  suite   String
+  results Json
 }
