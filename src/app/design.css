@@ -1,0 +1,121 @@
+:root {
+  color-scheme: light;
+  --surface: #fff;
+  --canvas: #f5f5f7;
+  --text: #151921;
+  --secondary: #555e6b;
+  --action: #0066cb;
+  --action-fill: #0066cb;
+  --hairline: rgb(88 100 125 / 17%);
+  --tint: #e8f2ff;
+  --focus: #1078de;
+  --verified: #087a55;
+  --warning: #975300;
+  --danger: #bd2133;
+  --font-ui:
+    -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+  --ease: cubic-bezier(0.2, 0.75, 0.25, 1);
+  --swift: 180ms;
+  --glide: 360ms;
+  --inset: clamp(20px, 5vw, 80px);
+  --panel-radius: clamp(20px, 2.2vw, 32px);
+  --measure: 1240px;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --surface: #17191e;
+  --canvas: #0b0c10;
+  --text: #f6f7fa;
+  --secondary: #afb6c4;
+  --action: #7ab9ff;
+  --action-fill: #0965c3;
+  --hairline: #a6b5d233;
+  --tint: #172d47;
+  --focus: #87c4ff;
+  --verified: #56d8a1;
+  --warning: #ffbf68;
+  --danger: #ff7885;
+}
+html {
+  scroll-padding-top: 80px;
+  background: var(--canvas);
+}
+:where(button, a, input, select, textarea, summary):focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 4px;
+}
+.v-button,
+.v-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 999px;
+  min-height: 44px;
+  min-width: 44px;
+  font: 600 15px/1.25 var(--font-ui);
+  cursor: pointer;
+  transition:
+    background-color var(--swift),
+    color var(--swift),
+    transform var(--swift) var(--ease),
+    box-shadow var(--swift);
+}
+.v-button {
+  padding: 15px 24px;
+  color: white;
+  background: var(--action-fill);
+}
+.v-button svg,
+.v-icon svg {
+  height: 19px;
+  width: 19px;
+}
+.v-icon {
+  color: var(--text);
+}
+.v-panel {
+  background: var(--surface);
+  border-radius: var(--panel-radius);
+  border: 1px solid var(--hairline);
+}
+.v-stack {
+  width: min(var(--measure), 100% - 2 * var(--inset));
+  margin-inline: auto;
+}
+.v-skip {
+  position: fixed;
+  z-index: 100;
+  top: -120px;
+  left: 12px;
+  background: var(--surface);
+  color: var(--text);
+  padding: 12px;
+  border-radius: 12px;
+}
+.v-skip:focus {
+  top: 12px;
+}
+@media (hover: hover) {
+  .v-button:hover {
+    background: #0057b6;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px #0066cc24;
+  }
+  .v-icon:hover {
+    background: var(--hairline);
+  }
+}
+.v-button:active,
+.v-icon:active {
+  transform: scale(0.97);
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
