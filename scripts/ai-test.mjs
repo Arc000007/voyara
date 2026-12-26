@@ -81,6 +81,33 @@ try {
     .getByText(/2030-05-03/)
     .first()
     .waitFor();
+  await p.goto(origin + "/dashboard?section=Intelligence", {
+    waitUntil: "networkidle",
+  });
+  await p
+    .getByLabel("Conversations")
+    .selectOption({ label: "Plan a temple walk in Kyoto" });
+  await p.getByText("Remembering Kyoto").waitFor();
+  await p
+    .getByLabel("Question", { exact: true })
+    .fill("What about hotels there?");
+  await p.getByLabel("Send question").click();
+  await p
+    .getByText(/Context: Kyoto/)
+    .first()
+    .waitFor();
+  assert.ok(
+    await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+  );
+  const evaluate = (page) =>
+    page.request.post(endpoint, {
+      headers: { origin },
+      data: { action: "evaluate" },
+    });
+  assert.equal((await evaluate(p)).status(), 403);
+  const reports = await (await evaluate(a)).json();
+  console.table(reports[0].results);
+  assert.ok(reports[0].results.every((t) => t.pass));
   for (const [query, match] of [
     ["temple walks", "Kyoto"],
     ["Eiffel Tower", "Paris"],
@@ -122,12 +149,47 @@ try {
       (o) => o.hotel === name,
     );
   assert.equal((await offers(stay)).total, 7800);
+  const first = await ask(p, "Find Kyoto rooms", stay);
+  const ref = { chat: first.chat, revision: first.revision };
+  const url = endpoint + "?id=" + ref.chat;
+  assert.equal((await a.request.get(url)).status(), 404);
+  assert.equal(
+    (await a.request.delete(url, { headers: { origin } })).status(),
+    404,
+  );
+  assert.equal((await ask(p, "My trips", ref)).chat, undefined);
+  const second = await ask(p, "Check again", ref);
+  assert.ok(second.offers.some((o) => o.hotel === name));
+  assert.equal(
+    (
+      await p.request.post(endpoint, {
+        headers: { origin },
+        data: { ...ref, question: "Again" },
+      })
+    ).status(),
+    409,
+  );
   assert.equal(await offers({ ...stay, budget: 7799 }), undefined);
   await pg.query(
     `INSERT INTO "Booking"(owner,room,arrival,departure,guests,rate) VALUES($1,$2,$3,$4,2,3900)`,
     [ids[0], room.rows[0].id, stay.arrival, stay.departure],
   );
   assert.equal(await offers(stay), undefined);
+  const third = await ask(p, "Check again", {
+    ...ref,
+    revision: second.revision,
+  });
+  assert.ok(!third.offers.some((o) => o.hotel === name));
+  assert.equal(
+    (await ask(p, "Try Bali instead", { ...ref, revision: third.revision }))
+      .location,
+    "Bali",
+  );
+  assert.equal(
+    (await p.request.delete(url, { headers: { origin } })).status(),
+    204,
+  );
+  assert.equal((await p.request.get(url)).status(), 404);
   console.log(
     "Local search, 5/5 guide checks, access, totals and sold-out inventory passed",
   );
@@ -135,11 +197,27 @@ try {
     for (const provider of ["groq", "gemini"]) {
       const result = await ask(
         p,
-        "Plan a temple walk in Kyoto. Cite a guide.",
+        "Plan a temple walk in Kyoto and find a hotel. Cite a guide.",
         { provider },
       );
       console.log(provider, result.mode, result.tools);
       assert.equal(result.mode.toLowerCase(), provider);
+      for (const agent of [
+        "Destination specialist",
+        "Stay specialist",
+        "Itinerary editor",
+      ])
+        assert.ok(result.tools.includes(agent));
+      if (provider === "groq") {
+        const follow = await ask(
+          p,
+          "Which temple should I visit there? Cite a guide.",
+          { provider, chat: result.chat, revision: result.revision },
+        );
+        assert.equal(follow.mode, "Groq");
+        assert.equal(follow.location, "Kyoto");
+        assert.ok(follow.tools.includes("Context: Kyoto"));
+      }
       assert.ok(result.tools.includes("Hybrid retrieval"));
       assert.ok(result.tools.some((t) => t.startsWith("Agent: ")));
       assert.ok(result.sources.every((s) => s.title.includes("Kyoto")));
