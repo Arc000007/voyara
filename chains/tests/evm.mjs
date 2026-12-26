@@ -1,3 +1,4 @@
+import { inspectVisit } from "../passport.mjs";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
@@ -147,26 +148,54 @@ try {
   await reject(() => passport.issue.staticCall(ref, holder, end, start));
   const issued = await passport.issue(ref, holder, start, end);
   const receipt = await issued.wait();
-  assert.equal(receipt.status, 1);
-  assert.equal(receipt.to, passport.target);
-  const event = passport.interface.parseLog(receipt.logs[0]);
-  assert.equal(event.name, "Issued");
-  assert.deepEqual([...event.args], [ref, holder, BigInt(start), BigInt(end)]);
+  const deployment = { address: passport.target, issuer: reviewer.address };
+  const visit = { hash: receipt.hash, ref, holder, start, end };
+  const inspect = (changes = {}) =>
+    inspectVisit(provider, deployment, { ...visit, ...changes });
+  assert.equal((await inspect()).status, "scheduled");
+  for (const changes of [
+    { hash: ZeroHash },
+    { ref: next },
+    { holder: other.address },
+    { start: start + 1 },
+    { end: end + 1 },
+  ])
+    assert.equal(await inspect(changes), null);
+  for (const changes of [{ issuer: other.address }, { address: escrow.target }])
+    assert.equal(
+      await inspectVisit(provider, { ...deployment, ...changes }, visit),
+      null,
+    );
+  assert.equal(
+    await inspectVisit(
+      { getNetwork: async () => ({ chainId: 1n }) },
+      deployment,
+      visit,
+    ),
+    null,
+  );
   assert.equal(await passport.active(ref, holder), false);
   await reject(() => passport.issue.staticCall(ref, holder, start, end));
   await provider.send("evm_setNextBlockTimestamp", [start]);
   await provider.send("evm_mine", []);
   assert.equal(await passport.active(ref, holder), true);
+  assert.equal((await inspect()).status, "active");
   assert.equal(await passport.active(ref, other.address), false);
   await reject(() => passport.connect(other).revoke.staticCall(ref));
   await reject(() => passport.renew.staticCall(ref, ref, end + 30));
   await provider.send("evm_setNextBlockTimestamp", [end]);
   await provider.send("evm_mine", []);
   assert.equal(await passport.active(ref, holder), false);
-  await send(passport.renew(ref, next, end + 300));
+  assert.equal((await inspect()).status, "expired");
+  const renewal = await passport.renew(ref, next, end + 300);
+  await renewal.wait();
+  const replacement = { hash: renewal.hash, ref: next, end: end + 300 };
+  assert.equal((await inspect(replacement)).status, "active");
+  assert.equal((await inspect()).status, "revoked");
   assert.equal((await passport.visits(ref)).revoked, true);
   assert.equal(await passport.active(next, holder), true);
   await send(passport.connect(guest).revoke(next));
+  assert.equal((await inspect(replacement)).status, "revoked");
   assert.equal(await passport.active(next, holder), false);
   await reject(() => passport.renew.staticCall(next, id("third"), end + 600));
   console.log(
