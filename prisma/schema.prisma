@@ -189,6 +189,8 @@ model WalletChallenge {
 }
 
 model Passport {
+  proof       String? @unique
+  deadline    DateTime?
   ref         String   @id
   owner       String   @db.Uuid
   user        User     @relation(fields: [owner], references: [id], onDelete: Cascade)

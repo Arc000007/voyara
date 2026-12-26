@@ -1,3 +1,4 @@
+import Verify from "./verify";
 import Visits from "./visits";
 import Wallets from "./wallets";
 import { duties, zones } from "./access";
@@ -46,6 +47,7 @@ const tabs = {
   Hotels: Hotel,
   Stays: BedDouble,
   Bookings: BookOpenCheck,
+  Verify: ShieldCheck,
   Passport: ShieldCheck,
   Overview: House,
   Trips: CalendarDays,
@@ -119,6 +121,7 @@ export async function Board({
         "Support",
         "Account",
       ];
+  if (!admin && user.duty === "VERIFIER") links.splice(1, 0, "Verify");
   const tab = links.find((t) => t === params.section) || "Overview";
   const home = tab === "Overview";
   const url = (t: Tab) => "?section=" + t;
@@ -284,6 +287,7 @@ export async function Board({
             {params.message}
           </p>
         )}
+        {tab === "Verify" && user.duty === "VERIFIER" && <Verify />}
         {tab === "Passport" && !admin && <Visits owner={user.id} />}
         {tab === "Intelligence" && <Assistant admin={admin} />}
         {(tab === "Stays" || tab === "Hotels") && (
@@ -699,11 +703,13 @@ export async function Board({
                         ? user.duty + " · " + duties[user.duty]
                         : "Traveller · Personal access"}
                     </p>
-                    {user.duty && user.duty !== "AUDITOR" && (
-                      <p>
-                        Assigned duty only. This service is not yet available.
-                      </p>
-                    )}
+                    {user.duty &&
+                      user.duty !== "VERIFIER" &&
+                      user.duty !== "AUDITOR" && (
+                        <p>
+                          Assigned duty only. This service is not yet available.
+                        </p>
+                      )}
                     <a href={url("Contacts")}>Trusted contacts →</a>
                     <Link href="?section=Passport">Digital passport</Link>
                   </section>
