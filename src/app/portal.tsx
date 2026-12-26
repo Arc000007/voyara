@@ -5,12 +5,16 @@ import Link from "next/link";
 import { account } from "./identity";
 import { redirect } from "next/navigation";
 import { ArrowRight, Navigation, ShieldCheck, UserRound } from "lucide-react";
-export type Params = { searchParams: Promise<{ error?: string }> };
+export type Params = {
+  searchParams: Promise<{ error?: string; deletion?: string }>;
+};
 export async function Portal({
   admin,
+  requested,
   error,
 }: {
   admin: boolean;
+  requested?: boolean;
   error?: string;
 }) {
   const user = await account();
@@ -38,6 +42,11 @@ export async function Portal({
               ? "Use your administrator account and authenticator app to access Voyara operations."
               : "Sign in to Voyara or create a traveller account with your email."}
           </p>
+          {requested && (
+            <p role="status">
+              Deletion requested. App access is paused pending review.
+            </p>
+          )}
           {error && (
             <p role="alert">
               {error === "offline"

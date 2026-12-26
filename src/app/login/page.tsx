@@ -1,4 +1,7 @@
 import { Portal, type Params } from "../portal";
 export default async function Login({ searchParams }: Params) {
-  return <Portal admin={false} error={(await searchParams).error} />;
+  const { error, deletion } = await searchParams;
+  return (
+    <Portal admin={false} requested={deletion === "requested"} error={error} />
+  );
 }
