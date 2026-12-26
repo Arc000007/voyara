@@ -15,7 +15,11 @@ import {
 } from "ethers";
 import solc from "solc";
 
-const names = ["SimpleVendorRegistry", "StandaloneBookingEscrow"];
+const names = [
+  "SimpleVendorRegistry",
+  "StandaloneBookingEscrow",
+  "VisitPassport",
+];
 const sources = Object.fromEntries(
   names.map((name) => [
     name + ".sol",
@@ -130,6 +134,44 @@ try {
     assert.equal(r.status, 1);
   };
   const reject = (fn) => assert.rejects(fn, { code: "CALL_EXCEPTION" });
+  const passport = await deploy(names[2]);
+  const ref = id("synthetic-visit"),
+    next = id("synthetic-replacement");
+  const start = (await provider.getBlock("latest")).timestamp + 40;
+  const end = start + 300;
+  const holder = guest.address;
+  await reject(() =>
+    passport.connect(other).issue.staticCall(ref, holder, start, end),
+  );
+  await reject(() => passport.issue.staticCall(ref, ZeroAddress, start, end));
+  await reject(() => passport.issue.staticCall(ref, holder, end, start));
+  const issued = await passport.issue(ref, holder, start, end);
+  const receipt = await issued.wait();
+  assert.equal(receipt.status, 1);
+  assert.equal(receipt.to, passport.target);
+  const event = passport.interface.parseLog(receipt.logs[0]);
+  assert.equal(event.name, "Issued");
+  assert.deepEqual([...event.args], [ref, holder, BigInt(start), BigInt(end)]);
+  assert.equal(await passport.active(ref, holder), false);
+  await reject(() => passport.issue.staticCall(ref, holder, start, end));
+  await provider.send("evm_setNextBlockTimestamp", [start]);
+  await provider.send("evm_mine", []);
+  assert.equal(await passport.active(ref, holder), true);
+  assert.equal(await passport.active(ref, other.address), false);
+  await reject(() => passport.connect(other).revoke.staticCall(ref));
+  await reject(() => passport.renew.staticCall(ref, ref, end + 30));
+  await provider.send("evm_setNextBlockTimestamp", [end]);
+  await provider.send("evm_mine", []);
+  assert.equal(await passport.active(ref, holder), false);
+  await send(passport.renew(ref, next, end + 300));
+  assert.equal((await passport.visits(ref)).revoked, true);
+  assert.equal(await passport.active(next, holder), true);
+  await send(passport.connect(guest).revoke(next));
+  assert.equal(await passport.active(next, holder), false);
+  await reject(() => passport.renew.staticCall(next, id("third"), end + 600));
+  console.log(
+    "Visit passport issuance receipt, validity boundaries, renewal and revocation passed",
+  );
   const key = id("local-vendor");
   await reject(() => registry.connect(vendor).register.staticCall(ZeroHash));
   await send(registry.connect(vendor).register(key));
@@ -224,7 +266,7 @@ try {
     ),
   );
   console.log(
-    "EVM: two deployments, four settlements, replay and zero residual balance passed",
+    "EVM: three deployments, four settlements, replay and zero residual balance passed",
   );
 } finally {
   clearTimeout(timeout);
