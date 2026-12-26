@@ -1,0 +1,26 @@
+name: Feature request
+description: Document the feature request for Voyara.
+labels: ["type: feature"]
+assignees: ["Arc000007"]
+body:
+  - type: markdown
+    attributes:
+      value: Omit credentials, personal data, private conversations and live verification links.
+  - type: textarea
+    id: detail-0
+    attributes:
+      label: User need
+    validations:
+      required: true
+  - type: textarea
+    id: detail-1
+    attributes:
+      label: Proposed workflow
+    validations:
+      required: true
+  - type: textarea
+    id: detail-2
+    attributes:
+      label: Acceptance criteria
+    validations:
+      required: true

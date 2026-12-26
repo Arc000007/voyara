@@ -1,0 +1,26 @@
+name: Engineering task
+description: Document the engineering task for Voyara.
+labels: ["type: maintenance"]
+assignees: ["Arc000007"]
+body:
+  - type: markdown
+    attributes:
+      value: Omit credentials, personal data, private conversations and live verification links.
+  - type: textarea
+    id: detail-0
+    attributes:
+      label: Scope and dependencies
+    validations:
+      required: true
+  - type: textarea
+    id: detail-1
+    attributes:
+      label: Implementation plan
+    validations:
+      required: true
+  - type: textarea
+    id: detail-2
+    attributes:
+      label: Checks and rollback
+    validations:
+      required: true

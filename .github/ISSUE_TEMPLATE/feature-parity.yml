@@ -1,0 +1,26 @@
+name: Feature parity
+description: Document the feature parity for Voyara.
+labels: ["type: enhancement"]
+assignees: ["Arc000007"]
+body:
+  - type: markdown
+    attributes:
+      value: Omit credentials, personal data, private conversations and live verification links.
+  - type: textarea
+    id: detail-0
+    attributes:
+      label: Original workflow and coverage ID
+    validations:
+      required: true
+  - type: textarea
+    id: detail-1
+    attributes:
+      label: Consequences for safety, wallets and data
+    validations:
+      required: true
+  - type: textarea
+    id: detail-2
+    attributes:
+      label: Acceptance tests including failure and offline states
+    validations:
+      required: true
