@@ -6,14 +6,14 @@ Keycloak supplies the traveller or administrator identity. A wallet cannot grant
 
 | Duty | Scope | Available now |
 |---|---|---|
-| Verifier | Time-limited passport result | Assignment only, pending Phase 14 |
+| Verifier | Time-limited passport result | Verify tab, single-use codes |
 | Issuer | Assigned zone passes | Assignment only, pending Phase 15 |
 | Vendor | Assigned property inventory | Assignment only, pending Phases 21–22 |
 | Operator | Assigned safety incidents | Assignment only, pending Phase 19 |
 | Officer | Assigned case transitions | Assignment only, pending Phase 20 |
 | Auditor | Daily platform event counts, last 30 UTC days | Account view, read only |
 
-The first five duties have no access to other travellers' records. Future handlers must check active duty, assignment, expiry and permitted transition on the server. Do not enable privileged workflows until their authentication requirements and negative tests are in place. The auditor view excludes actors, subjects, messages and event contents. Own-account activity is separate.
+The four assignment-only duties have no access to other travellers' records. Future handlers must check active duty, assignment, expiry and permitted transition on the server. Do not enable privileged workflows until their authentication requirements and negative tests are in place. The auditor view excludes actors, subjects, messages and event contents. Own-account activity is separate.
 
 ## Lifecycle
 

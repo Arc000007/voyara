@@ -122,11 +122,67 @@ try {
     await travel("Passport");
     await click(p, "Issue or renew");
     await check(p, "Passport issued.");
+    await click(p, "Show one-time QR");
     await p
       .locator(".visit svg[role=img],.visit svg:has(title)")
       .first()
       .waitFor();
     await shot(p, "passport-light");
+    const qrImage = await p.locator(".visit-code").screenshot();
+    const code = await p.locator(".manual-code").innerText();
+    const verify = (actor, value) =>
+      actor.request.post(origin + "/api/verify", {
+        headers: { origin },
+        data: { action: "check", code: value },
+      });
+    assert.equal((await verify(a, code)).status(), 403);
+    assert.equal((await verify(other, code)).status(), 403);
+    const verifier = await fixture("USER", "Verifier");
+    await pg.query(`UPDATE "User" SET duty='VERIFIER' WHERE id=$1`, [
+      ids.at(-1),
+    ]);
+    await verifier.goto(origin + "/dashboard?section=Verify");
+    await verifier
+      .locator("input[type=file]")
+      .setInputFiles({
+        name: "visit.png",
+        mimeType: "image/png",
+        buffer: qrImage,
+      });
+    await verifier.waitForFunction(() =>
+      document
+        .querySelector("input[required]")
+        ?.value.startsWith("voyara:check:v1:"),
+    );
+    await click(verifier, "Check visit");
+    await check(verifier, "Active visit confirmed.");
+    assert.deepEqual(await (await verify(verifier, code)).json(), {
+      valid: false,
+    });
+    await click(p, "Replace code");
+    await p.locator(".manual-code").waitFor();
+    const once = await p.locator(".manual-code").innerText();
+    const results = await Promise.all([
+      verify(verifier, once),
+      verify(verifier, once),
+    ]);
+    assert.deepEqual(
+      (await Promise.all(results.map((r) => r.json())))
+        .map((r) => r.valid)
+        .sort(),
+      [false, true],
+    );
+    await click(p, "Replace code");
+    await p.locator(".manual-code").waitFor();
+    const expired = await p.locator(".manual-code").innerText();
+    await pg.query(
+      `UPDATE "Passport" SET deadline=now()-interval '1 second' WHERE owner=$1`,
+      [ids[0]],
+    );
+    assert.deepEqual(await (await verify(verifier, expired)).json(), {
+      valid: false,
+    });
+    console.log("Image QR, verifier role, atomic replay and expiry passed");
     const second = await session(ids[0]);
     await second.goto(origin + "/dashboard?section=Passport");
     await check(second, "Explore local receipt");
@@ -155,6 +211,7 @@ try {
     await second.getByText("revoked", { exact: true }).waitFor();
     await p.setViewportSize({ width: 390, height: 844 });
     await click(p, "Dark mode");
+    await click(p, "Show one-time QR");
     const qr = p.locator(".visit-code");
     assert.ok((await qr.boundingBox()).width >= 160);
     await shot(p, "passport-dark");
