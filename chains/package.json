@@ -4,6 +4,7 @@
   "type": "module",
   "dependencies": {
     "@foundry-rs/anvil": "1.7.1",
+    "@openzeppelin/contracts": "5.6.1",
     "@solana-program/system": "0.16.0",
     "@solana/kit": "8.7.0",
     "ethers": "6.18.0",
