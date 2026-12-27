@@ -121,7 +121,8 @@ export async function Board({
         "Support",
         "Account",
       ];
-  if (!admin && user.duty === "VERIFIER") links.splice(1, 0, "Verify");
+  if (!admin && (user.duty === "VERIFIER" || user.duty === "ISSUER"))
+    links.splice(1, 0, "Verify");
   const tab = links.find((t) => t === params.section) || "Overview";
   const home = tab === "Overview";
   const url = (t: Tab) => "?section=" + t;
@@ -287,7 +288,10 @@ export async function Board({
             {params.message}
           </p>
         )}
-        {tab === "Verify" && user.duty === "VERIFIER" && <Verify />}
+        {tab === "Verify" &&
+          (user.duty === "VERIFIER" || user.duty === "ISSUER") && (
+            <Verify issuing={user.duty === "ISSUER"} />
+          )}
         {tab === "Passport" && !admin && <Visits owner={user.id} />}
         {tab === "Intelligence" && <Assistant admin={admin} />}
         {(tab === "Stays" || tab === "Hotels") && (
@@ -705,6 +709,7 @@ export async function Board({
                     </p>
                     {user.duty &&
                       user.duty !== "VERIFIER" &&
+                      user.duty !== "ISSUER" &&
                       user.duty !== "AUDITOR" && (
                         <p>
                           Assigned duty only. This service is not yet available.

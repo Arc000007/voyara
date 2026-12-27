@@ -11,6 +11,8 @@ export type Visit = {
   destination: string;
 };
 type Proof = {
+  remaining?: number;
+  revoked?: boolean;
   status: "active" | "scheduled" | "expired" | "revoked";
   block: number;
   hash?: string;

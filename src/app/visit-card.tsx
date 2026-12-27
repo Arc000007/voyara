@@ -8,12 +8,15 @@ export default function VisitCard({
   status,
   block,
   contact,
+  zone,
 }: {
   visit: Visit;
   status: string;
   block?: number;
   contact: string;
+  zone: string;
 }) {
+  const [purpose, setPurpose] = useState("visit");
   const [notice, setNotice] = useState("");
   const [code, setCode] = useState("");
   const [loading, setLoading] = useState(false);
@@ -45,6 +48,25 @@ export default function VisitCard({
               {visit.holder.slice(0, 8)}…{visit.holder.slice(-6)}
             </p>
           </div>
+          {status === "active" && <p>{zone}</p>}
+          {status === "active" && (
+            <label>
+              Code purpose
+              <select
+                disabled={loading}
+                value={purpose}
+                onChange={(e) => {
+                  setPurpose(e.target.value);
+                  setCode("");
+                }}
+              >
+                <option value="visit">Verify visit</option>
+                <option value="grant">Issue Zone 1 pass</option>
+                <option value="checkpoint">Zone 1 checkpoint</option>
+                <option value="withdrawPass">Revoke Zone 1 pass</option>
+              </select>
+            </label>
+          )}
           {status === "active" && (
             <button
               disabled={loading}
@@ -57,7 +79,11 @@ export default function VisitCard({
                   const r = await fetch("/api/verify", {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ action: "present", ref: visit.ref }),
+                    body: JSON.stringify({
+                      action: "present",
+                      purpose,
+                      ref: visit.ref,
+                    }),
                   });
                   if (!r.ok) throw Error();
                   setCode((await r.json()).code);

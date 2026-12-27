@@ -95,8 +95,21 @@ export default async function Visits({ owner }: { owner: string }) {
               online?.address === visit.contract
                 ? await issuer("inspect", visit)
                 : null;
+            const grant =
+              proof?.status === "active"
+                ? await issuer("zoneInfo", visit)
+                : null;
             return (
               <VisitCard
+                zone={
+                  grant?.revoked
+                    ? "Zone 1 · Revoked"
+                    : grant?.remaining
+                      ? "Zone 1 · " +
+                        Math.ceil(grant.remaining / 60) +
+                        " min remaining"
+                      : "Zone 1 · No confirmed pass"
+                }
                 key={visit.ref}
                 visit={visit}
                 status={proof?.status ?? "unverified"}
