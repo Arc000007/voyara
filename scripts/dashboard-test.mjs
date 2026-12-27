@@ -142,13 +142,11 @@ try {
       ids.at(-1),
     ]);
     await verifier.goto(origin + "/dashboard?section=Verify");
-    await verifier
-      .locator("input[type=file]")
-      .setInputFiles({
-        name: "visit.png",
-        mimeType: "image/png",
-        buffer: qrImage,
-      });
+    await verifier.locator("input[type=file]").setInputFiles({
+      name: "visit.png",
+      mimeType: "image/png",
+      buffer: qrImage,
+    });
     await verifier.waitForFunction(() =>
       document
         .querySelector("input[required]")
@@ -183,6 +181,52 @@ try {
       valid: false,
     });
     console.log("Image QR, verifier role, atomic replay and expiry passed");
+    const desk = await fixture("USER", "Issuer");
+    await pg.query(`UPDATE "User" SET duty='ISSUER' WHERE id=$1`, [ids.at(-1)]);
+    await desk.goto(origin + "/dashboard?section=Verify");
+    async function presentZone(purpose) {
+      await p.getByLabel("Code purpose").selectOption(purpose);
+      await click(p, "Show one-time QR");
+      return p.locator(".manual-code").innerText();
+    }
+    const grant = await presentZone("grant");
+    assert.equal(
+      (
+        await verifier.request.post(origin + "/api/verify", {
+          headers: { origin },
+          data: { action: "check", code: grant, purpose: "grant" },
+        })
+      ).status(),
+      403,
+    );
+    assert.deepEqual(await (await verify(verifier, grant)).json(), {
+      valid: false,
+    });
+    await desk.getByLabel("Single-use code").fill(grant);
+    await click(desk, "Issue pass");
+    await check(desk, "Zone pass issued.");
+    await p.reload();
+    await check(p, "min remaining");
+    await verifier.getByLabel("Purpose").selectOption("checkpoint");
+    await verifier
+      .getByLabel("Single-use code")
+      .fill(await presentZone("checkpoint"));
+    await click(verifier, "Check visit");
+    await check(verifier, "Zone access confirmed.");
+    await desk.getByLabel("Purpose").selectOption("withdrawPass");
+    await desk
+      .getByLabel("Single-use code")
+      .fill(await presentZone("withdrawPass"));
+    await click(desk, "Revoke pass");
+    await check(desk, "Zone pass revoked.");
+    await verifier
+      .getByLabel("Single-use code")
+      .fill(await presentZone("checkpoint"));
+    await click(verifier, "Check visit");
+    await check(verifier, "Not verified.");
+    console.log(
+      "Zone issue, purpose isolation, checkpoint and revocation passed",
+    );
     const second = await session(ids[0]);
     await second.goto(origin + "/dashboard?section=Passport");
     await check(second, "Explore local receipt");
