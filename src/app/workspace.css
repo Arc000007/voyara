@@ -360,3 +360,10 @@
     margin: 6px auto 0;
   }
 }
+.workspace .visit-face label {
+  color: white;
+  width: 100%;
+}
+.workspace .visit-face select {
+  margin-top: 6px;
+}

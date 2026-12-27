@@ -2,7 +2,8 @@
 import { useEffect, useRef, useState } from "react";
 import { ScanLine } from "lucide-react";
 
-export default function Verify() {
+export default function Verify({ issuing }: { issuing: boolean }) {
+  const [purpose, setPurpose] = useState(issuing ? "grant" : "visit");
   const video = useRef<HTMLVideoElement>(null);
   const [code, setCode] = useState("");
   const [note, setNote] = useState("");
@@ -64,11 +65,11 @@ export default function Verify() {
   return (
     <section>
       <h2>
-        <ScanLine /> Check a visit
+        <ScanLine /> {issuing ? "Manage Zone 1" : "Check a visit"}
       </h2>
       <p>
         Ask the traveller for a new single-use code. Images stay on this device.
-        This checks visit validity only.
+        Select the same purpose as the traveller.
       </p>
       <div className="wallet-actions">
         <button
@@ -107,12 +108,18 @@ export default function Verify() {
             const r = await fetch("/api/verify", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ action: "check", code }),
+              body: JSON.stringify({ action: "check", code, purpose }),
             });
             if (!r.ok) throw Error();
             setNote(
               (await r.json()).valid
-                ? "Active visit confirmed."
+                ? purpose === "visit"
+                  ? "Active visit confirmed."
+                  : purpose === "grant"
+                    ? "Zone pass issued."
+                    : purpose === "withdrawPass"
+                      ? "Zone pass revoked."
+                      : "Zone access confirmed."
                 : "Not verified. Request a new code.",
             );
           } catch {
@@ -123,6 +130,30 @@ export default function Verify() {
           }
         }}
       >
+        <label>
+          Purpose
+          <select
+            disabled={busy}
+            value={purpose}
+            onChange={(e) => {
+              setPurpose(e.target.value);
+              setCode("");
+              setNote("");
+            }}
+          >
+            {issuing ? (
+              <>
+                <option value="grant">Issue Zone 1 pass</option>
+                <option value="withdrawPass">Revoke Zone 1 pass</option>
+              </>
+            ) : (
+              <>
+                <option value="visit">Verify visit</option>
+                <option value="checkpoint">Zone 1 checkpoint</option>
+              </>
+            )}
+          </select>
+        </label>
         <label>
           QR image
           <input
@@ -148,7 +179,13 @@ export default function Verify() {
             }}
           />
         </label>
-        <button disabled={busy}>Check visit</button>
+        <button disabled={busy}>
+          {issuing
+            ? purpose === "grant"
+              ? "Issue pass"
+              : "Revoke pass"
+            : "Check visit"}
+        </button>
       </form>
       <p role="status">{note}</p>
     </section>
