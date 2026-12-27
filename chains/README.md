@@ -33,7 +33,7 @@ The first run downloads public dependencies. Keep the compiler outside the repos
 
 ## Scope and recovery
 
-This workspace is for repeatable local tests. The reviewer is trusted for reputation and arbitration. A test signer proves control of a synthetic account only. Real issuer and officer assignment, wallet linking, independent agency acknowledgement and database reconciliation belong to the later application phases. The pass is an issuer-controlled entitlement with an immutable holder. No NFT is minted. No transaction here issues a government identity or creates an official complaint.
+This workspace is for repeatable local tests. The reviewer is trusted for reputation and arbitration. A test signer proves control of a synthetic account only. Real issuer and officer assignment, wallet linking, independent agency acknowledgement and database reconciliation belong to the later application phases. The Solana pass is an issuer-controlled entitlement with an immutable holder. Its access record alone does not mint a token. No transaction here issues a government identity or creates an official complaint.
 
 A failed run must not update an app record. Discard its local output and rerun with a fresh ledger. No web database rollback is necessary. The test replay checks one run's receipts. Durable outbox recovery and dropped-transaction handling remain application integration work. Never deploy these development contracts to a public network or fund them with assets of value.
 
@@ -42,3 +42,9 @@ A failed run must not update an app record. Discard its local output and rerun w
 The Phase 13 local contract binds an opaque, independently random reference to a holder and a half-open visit window. Only the deploying test issuer can issue or replace a reference. The issuer or holder can revoke it. Renewal retires the previous reference atomically and cannot restore a revoked one. An expired credential can be renewed after a fresh review.
 
 The [Anvil test](tests/evm.mjs) checks the confirmed issuance event, holder, exact start and expiry boundaries, duplicate references, unauthorized changes, renewal and revocation. It uses deterministic fixture labels for reproducibility. The application must use fresh random references, verify the visit and linked wallet privately, and reconcile the confirmed receipt before showing an issued credential. The contract alone does not provide issuance through the web app or a government identity.
+
+## Local zone tokens
+
+Run npm run test:evm after npm ci --ignore-scripts. The disposable EVM workspace deploys ZonePass against VisitPassport. The local issuer mints a non-transferable ERC-721 to the current visit holder. Its expiry cannot exceed the visit window. Tests independently verify the mint event, owner and balance, then check zone, holder, metadata revision, transfer and approval denial, expiry boundaries and revocation of the token or its parent visit.
+
+A token remains in the wallet after expiry. Check remaining time against the holder and checkpoint zone every time. An expired, revoked or mismatched pass returns zero. Public metadata contains only synthetic zone, expiry and revision. This local contract does not establish a Solana mint, an agency trust relationship or a physical access decision. Production signers, checkpoint integration and mobile issuance are outside this contract test.

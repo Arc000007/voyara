@@ -20,6 +20,7 @@ const names = [
   "SimpleVendorRegistry",
   "StandaloneBookingEscrow",
   "VisitPassport",
+  "ZonePass",
 ];
 const sources = Object.fromEntries(
   names.map((name) => [
@@ -46,6 +47,13 @@ const output = JSON.parse(
         },
       },
     }),
+    {
+      import(path) {
+        if (!path.startsWith("@openzeppelin/contracts/") || path.includes(".."))
+          return { error: "Unsupported dependency" };
+        return { contents: readFileSync("node_modules/" + path, "utf8") };
+      },
+    },
   ),
 );
 for (const error of output.errors ?? [])
@@ -201,6 +209,61 @@ try {
   console.log(
     "Visit passport issuance receipt, validity boundaries, renewal and revocation passed",
   );
+  const zones = await deploy("ZonePass", passport.target);
+  const visitId = id("synthetic-zone-visit");
+  const now = (await provider.getBlock("latest")).timestamp;
+  await send(passport.issue(visitId, holder, now, now + 500));
+  assert.equal(await zones.balanceOf(holder), 0n);
+  const until = now + 120;
+  await reject(() =>
+    zones.connect(guest).issue.staticCall(1, visitId, 7, until),
+  );
+  await reject(() => zones.issue.staticCall(1, visitId, 7, now + 501));
+  await reject(() => zones.issue.staticCall(1, ref, 7, until));
+  const mint = await (await zones.issue(1, visitId, 7, until)).wait();
+  const transfer = mint.logs
+    .map((log) => zones.interface.parseLog(log))
+    .find((log) => log?.name === "Transfer");
+  assert.deepEqual([...transfer.args], [ZeroAddress, holder, 1n]);
+  assert.equal(await zones.ownerOf(1), holder);
+  assert.equal(await zones.balanceOf(holder), 1n);
+  await reject(() => zones.issue.staticCall(1, visitId, 7, until));
+  const owned = zones.connect(guest);
+  await reject(() => owned.transferFrom.staticCall(holder, other.address, 1));
+  await reject(() =>
+    owned["safeTransferFrom(address,address,uint256)"].staticCall(
+      holder,
+      other.address,
+      1,
+    ),
+  );
+  await reject(() => owned.approve.staticCall(other.address, 1));
+  await reject(() => owned.setApprovalForAll.staticCall(other.address, true));
+  await reject(() => owned.revise.staticCall(1, 2));
+  await send(zones.revise(1, 2));
+  const metadata = JSON.parse(
+    Buffer.from((await zones.tokenURI(1)).split(",")[1], "base64").toString(),
+  );
+  assert.equal(metadata.revision, 2);
+  assert.equal(await zones.remaining(1, other.address, 7), 0n);
+  assert.equal(await zones.remaining(1, holder, 8), 0n);
+  await send(zones.issue(2, visitId, 8, now + 300));
+  await send(zones.issue(3, visitId, 9, now + 300));
+  await reject(() => zones.connect(other).revoke.staticCall(2));
+  await send(owned.revoke(2));
+  assert.equal(await zones.remaining(2, holder, 8), 0n);
+  await provider.send("evm_setNextBlockTimestamp", [until - 1]);
+  await provider.send("evm_mine", []);
+  assert.equal(await zones.remaining(1, holder, 7), 1n);
+  await provider.send("evm_setNextBlockTimestamp", [until]);
+  await provider.send("evm_mine", []);
+  assert.equal(await zones.remaining(1, holder, 7), 0n);
+  assert.equal(await zones.ownerOf(1), holder);
+  await send(passport.revoke(visitId));
+  assert.equal(await zones.remaining(3, holder, 9), 0n);
+  console.log(
+    "Zone NFT mint, holder, metadata, transfer denial, expiry and revocation passed",
+  );
   const key = id("local-vendor");
   await reject(() => registry.connect(vendor).register.staticCall(ZeroHash));
   await send(registry.connect(vendor).register(key));
@@ -295,7 +358,7 @@ try {
     ),
   );
   console.log(
-    "EVM: three deployments, four settlements, replay and zero residual balance passed",
+    "EVM: four deployments, four settlements, replay and zero residual balance passed",
   );
 } finally {
   clearTimeout(timeout);
