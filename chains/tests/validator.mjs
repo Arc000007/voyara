@@ -1,3 +1,4 @@
+import { accessToken } from "../access-token.mjs";
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir, networkInterfaces } from "node:os";
@@ -14,7 +15,7 @@ import {
   getProgramDerivedAddress,
   setTransactionMessageFeePayerSigner,
   setTransactionMessageLifetimeUsingBlockhash,
-  appendTransactionMessageInstruction,
+  appendTransactionMessageInstructions,
   signTransactionMessageWithSigners,
   getBase64EncodedWireTransaction,
   getSignatureFromTransaction,
@@ -154,6 +155,12 @@ try {
         kind: 1,
       },
     );
+    const pass =
+      idl.metadata.name === "temporary_access_nft"
+        ? await accessToken(actor, peer.address, record, async (n) =>
+            BigInt(await rpc("getMinimumBalanceForRentExemption", Number(n))),
+          )
+        : null;
     const { value: lifetime } = await rpc("getLatestBlockhash", {
       commitment: "confirmed",
     });
@@ -161,7 +168,11 @@ try {
       createTransactionMessage({ version: 0 }),
       (m) => setTransactionMessageFeePayerSigner(actor, m),
       (m) => setTransactionMessageLifetimeUsingBlockhash(lifetime, m),
-      (m) => appendTransactionMessageInstruction(ix, m),
+      (m) =>
+        appendTransactionMessageInstructions(
+          [ix, ...(pass?.instructions ?? [])],
+          m,
+        ),
       signTransactionMessageWithSigners,
     );
     const sig = await rpc(
@@ -177,6 +188,13 @@ try {
       }),
     );
     assert.equal(receipt.meta.err, null);
+    if (pass) {
+      const balance = await rpc("getTokenAccountBalance", pass.token, {
+        commitment: "confirmed",
+      });
+      assert.equal(balance.value.amount, "1");
+      assert.equal(balance.value.decimals, 0);
+    }
     const event = Buffer.concat([
       Buffer.from(idl.events[0].discriminator),
       reference,

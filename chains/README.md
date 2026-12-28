@@ -48,3 +48,9 @@ The [Anvil test](tests/evm.mjs) checks the confirmed issuance event, holder, exa
 Run npm run test:evm after npm ci --ignore-scripts. The disposable EVM workspace deploys ZonePass against VisitPassport. The local issuer mints a non-transferable ERC-721 to the current visit holder. Its expiry cannot exceed the visit window. Tests independently verify the mint event, owner and balance, then check zone, holder, metadata revision, transfer and approval denial, expiry boundaries and revocation of the token or its parent visit.
 
 A token remains in the wallet after expiry. Check remaining time against the holder and checkpoint zone every time. An expired, revoked or mismatched pass returns zero. Public metadata contains only synthetic zone, expiry and revision. This local contract does not establish a Solana mint, an agency trust relationship or a physical access decision. Production signers, checkpoint integration and mobile issuance are outside this contract test.
+
+### Local Solana pass
+
+Run npm run test:mint in chains for the standalone LiteSVM lifecycle. The Solana and validator clients append SPL issuance to the Anchor issue transaction. The mint derives from the issuer and first 32 characters of the public record address. One zero-decimal unit goes to a frozen holder account. Both mint and freeze authorities are removed. No private keys are persisted.
+
+Always check the trusted issuer, active Anchor record, holder, zone and expiry. The token persists after revocation. The Anchor program permits standalone records, so the record alone cannot establish minting. This is a local SPL collectible without Metaplex artwork. The dashboard still uses the independent EVM issuer.
