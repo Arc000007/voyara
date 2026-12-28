@@ -25,12 +25,12 @@ From an active passport choose Show one-time QR. A new presentation replaces the
 
 The server consumes a matching unexpired code atomically before rechecking the local receipt. A lost response or issuer failure requires a fresh code. The response contains a boolean. The verifier's event log records success or rejection without the holder, contact, wallet, QR value or destination. This is a bearer code. Anyone who sees an unused code can present it until it is consumed or expires. Legacy static references and unknown payloads cannot authorize a visit. The audit lists two historical formats without their fields. Format-specific migration remains open until redacted fixtures are available.
 
-## Phase 15 · Local Zone 1
+## Phase 15 · Local access zones
 
-Install the updated chains dependencies before starting the issuer. Every local issuer is scoped to the one demonstration zone. Use three separate synthetic accounts with the traveller, ISSUER and VERIFIER roles. In Passport, the traveller selects a purpose and generates a single-use QR. The receiving desk must select the same purpose. Codes cannot be reused or applied to another action.
+Install the updated chains dependencies before starting the issuer. Apply migration 0010 before starting the dashboard. In Travellers, assign each issuer and verifier one of three local zones. Existing desks default to Zone 1. For this example select Zone 1 in Passport. Each desk uses its stored zone for pass actions. Visit verification works across zones. Use three separate synthetic accounts with the traveller, ISSUER and VERIFIER roles. In Passport, the traveller selects a purpose and generates a single-use QR. The receiving desk must select the same purpose. Codes cannot be reused or applied to another action.
 
 1. Use Issue Zone 1 pass with the issuer's Verify tab. The service checks the active passport and confirms a mint event, wallet ownership and effective access. Refresh Passport to see the remaining minutes.
 2. Use Zone 1 checkpoint with the verifier's Verify tab. Access depends on both the passport and the grant. A token in a wallet is insufficient.
 3. Use Revoke Zone 1 pass with the issuer. Check a new checkpoint presentation to verify the denial.
 
-The ERC-721 is non-transferable and uses the visit end time. One token is allowed per visit. Revocation is final for that visit. Renewal creates a new visit requiring a new grant. This local workflow does not manage separate physical zones or create Solana tokens. Do not use for physical admission.
+The ERC-721 is non-transferable and uses the visit end time. One token is allowed per visit and zone. Revocation is final for that pair and leaves other zones unchanged. Renewal creates a new visit requiring a new grant. This local workflow does not manage separate physical zones or create Solana tokens. Do not use for physical admission.

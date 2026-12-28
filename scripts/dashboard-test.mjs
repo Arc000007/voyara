@@ -206,7 +206,13 @@ try {
     await click(desk, "Issue pass");
     await check(desk, "Zone pass issued.");
     await p.reload();
-    await check(p, "min remaining");
+    assert.match(
+      await p
+        .locator("option:checked")
+        .filter({ hasText: "min remaining" })
+        .innerText(),
+      /min remaining/,
+    );
     await verifier.getByLabel("Purpose").selectOption("checkpoint");
     await verifier
       .getByLabel("Single-use code")
@@ -227,6 +233,38 @@ try {
     console.log(
       "Zone issue, purpose isolation, checkpoint and revocation passed",
     );
+    async function zoneDesk(duty) {
+      await fixture("USER", duty);
+      const id = ids.at(-1);
+      await post(a, { action: "assign", id, duty, accessZone: "2" });
+      return session(id);
+    }
+    const desk2 = await zoneDesk("ISSUER"),
+      gate2 = await zoneDesk("VERIFIER");
+    await p.getByLabel("Access zone").selectOption("2");
+    for (const [purpose, wrong, right] of [
+      ["grant", desk, desk2],
+      ["checkpoint", verifier, gate2],
+    ]) {
+      const code = await presentZone(purpose);
+      for (const actor of [wrong, right]) {
+        const response = await actor.request.post(origin + "/api/verify", {
+          headers: { origin },
+          data: { action: "check", purpose, code, accessZone: 2 },
+        });
+        assert.equal((await response.json()).valid, actor === right);
+      }
+    }
+    await p.reload();
+    assert.match(
+      await p.getByLabel("Access zone").innerText(),
+      /Zone 1 · Revoked/,
+    );
+    assert.match(
+      await p.getByLabel("Access zone").innerText(),
+      /Zone 2 · [0-9]+ min remaining/,
+    );
+    console.log("Independent zone assignment and checkpoint isolation passed");
     const second = await session(ids[0]);
     await second.goto(origin + "/dashboard?section=Passport");
     await check(second, "Explore local receipt");
