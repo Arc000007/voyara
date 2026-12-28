@@ -6,6 +6,7 @@
     "@foundry-rs/anvil": "1.7.1",
     "@openzeppelin/contracts": "5.6.1",
     "@solana-program/system": "0.16.0",
+    "@solana-program/token": "0.16.1",
     "@solana/kit": "8.7.0",
     "ethers": "6.18.0",
     "litesvm": "1.6.5",
@@ -16,7 +17,8 @@
   },
   "scripts": {
     "test:evm": "node tests/evm.mjs",
-    "test:solana": "cargo build --release --locked --target sbpf-solana-solana && node tests/solana.mjs",
+    "test:mint": "node tests/mint.mjs",
+    "test:solana": "npm run test:mint && cargo build --release --locked --target sbpf-solana-solana && node tests/solana.mjs",
     "test:validator": "sh tests/validator.sh",
     "test": "npm run test:evm && npm run test:solana && npm run test:validator"
   }
