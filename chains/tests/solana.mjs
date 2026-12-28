@@ -1,3 +1,4 @@
+import { accessToken } from "../access-token.mjs";
 import { instruction } from "./instruction.mjs";
 import assert from "node:assert/strict";
 import { randomBytes, createHash } from "node:crypto";
@@ -12,7 +13,7 @@ import {
   lamports,
   createTransactionMessage,
   setTransactionMessageFeePayerSigner,
-  appendTransactionMessageInstruction,
+  appendTransactionMessageInstructions,
   signTransactionMessageWithSigners,
   getSignatureFromTransaction,
   pipe,
@@ -99,12 +100,22 @@ for (const name of ["temporary_access_nft", "emergency_alert", "efir"]) {
   receipts.push(receipt);
   async function invoke(method, actor, args, state) {
     const ix = instruction(idl, method, actor, peer, record, reference, args);
+    const pass =
+      method === "issue"
+        ? await accessToken(actor, peer.address, record, (n) =>
+            svm.minimumBalanceForRentExemption(n),
+          )
+        : null;
     svm.expireBlockhash();
     const tx = await pipe(
       createTransactionMessage({ version: 0 }),
       (m) => setTransactionMessageFeePayerSigner(actor, m),
       (m) => svm.setTransactionMessageLifetimeUsingLatestBlockhash(m),
-      (m) => appendTransactionMessageInstruction(ix, m),
+      (m) =>
+        appendTransactionMessageInstructions(
+          [ix, ...(pass?.instructions ?? [])],
+          m,
+        ),
       signTransactionMessageWithSigners,
     );
     const result = svm.sendTransaction(tx);
@@ -129,6 +140,12 @@ for (const name of ["temporary_access_nft", "emergency_alert", "efir"]) {
       Buffer.from(account.data).subarray(0, expected.length),
       expected,
     );
+    if (pass) {
+      assert(svm.getAccount(pass.mint));
+      assert(svm.getAccount(pass.token));
+      receipt.mint = pass.mint;
+      receipt.token = pass.token;
+    }
     receipt.transactions.push({ sig, state });
   }
   if (name === "temporary_access_nft") {
