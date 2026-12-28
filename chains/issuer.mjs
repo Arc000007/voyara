@@ -10,6 +10,7 @@ import {
   JsonRpcProvider,
   parseEther,
   toQuantity,
+  solidityPackedKeccak256,
 } from "ethers";
 import solc from "solc";
 import { inspectVisit } from "./passport.mjs";
@@ -98,16 +99,19 @@ try {
   ).deploy(contract.target);
   await passes.waitForDeployment();
   const deployment = { address: contract.target, issuer: signer.address };
-  async function handle({ action, visit, previous }) {
+  async function handle({ action, visit, previous, accessZone }) {
     if (action === "deployment") return deployment;
     if (visit.contract !== deployment.address) throw Error();
     const inspect = (v) => inspectVisit(provider, deployment, v);
-    // One local demonstration zone and one immutable token per visit.
+    // One non-transferable token per visit and zone.
     if (["grant", "checkpoint", "withdrawPass", "zoneInfo"].includes(action)) {
       if ((await inspect(visit))?.status !== "active") throw Error();
-      const token = BigInt(visit.ref);
+      if (![1, 2, 3].includes(accessZone)) throw Error();
+      const token = BigInt(
+        solidityPackedKeccak256(["bytes32", "uint32"], [visit.ref, accessZone]),
+      );
       if (action === "grant") {
-        const tx = await passes.issue(token, visit.ref, 1, visit.end);
+        const tx = await passes.issue(token, visit.ref, accessZone, visit.end);
         const receipt = await tx.wait();
         const mint = receipt.logs.find(
           (log) =>
@@ -124,12 +128,14 @@ try {
       const grant = await passes.grants(token);
       if (
         grant.visit !== visit.ref ||
-        grant.zone !== 1n ||
+        grant.zone !== BigInt(accessZone) ||
         (await passes.ownerOf(token)) !== visit.holder
       )
         throw Error();
       if (action === "withdrawPass") await (await passes.revoke(token)).wait();
-      const remaining = Number(await passes.remaining(token, visit.holder, 1));
+      const remaining = Number(
+        await passes.remaining(token, visit.holder, accessZone),
+      );
       return {
         remaining,
         revoked:

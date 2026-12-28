@@ -1,4 +1,4 @@
-import { duties, zones } from "../access";
+import { accessZones, duties, zones } from "../access";
 import { NextResponse } from "next/server";
 import { account, db, key, origin } from "../identity";
 import { places } from "../places";
@@ -57,6 +57,9 @@ export async function POST(req: Request) {
         return denied();
       if (!requesting && !id) return invalid();
       const targetId = requesting ? owner : id;
+      const accessZone = Number(field("accessZone") || 1);
+      if (action === "assign" && !accessZones.includes(accessZone))
+        return invalid();
       const duty = field("duty");
       if (
         action === "assign" &&
@@ -65,7 +68,10 @@ export async function POST(req: Request) {
       )
         return denied();
       const labels: Record<string, string> = {
-        assign: duty === "NONE" ? "Duty removed" : "Duty assigned · " + duty,
+        assign:
+          duty === "NONE"
+            ? "Duty removed"
+            : "Duty assigned · " + duty + " · Zone " + accessZone,
         requestDeletion: "Deletion requested",
         erase: "App data erased",
         suspend: "Account suspended",
@@ -128,8 +134,8 @@ export async function POST(req: Request) {
           );
         } else if (action === "assign") {
           target = await client.query(
-            `UPDATE "User" SET duty=$1,"updatedAt"=now() WHERE role='USER' AND status='ACTIVE' AND id=$2 RETURNING id AS owner`,
-            [duty === "NONE" ? null : duty, id],
+            `UPDATE "User" SET duty=$1,"accessZone"=$3,"updatedAt"=now() WHERE role='USER' AND status='ACTIVE' AND id=$2 RETURNING id AS owner`,
+            [duty === "NONE" ? null : duty, id, accessZone],
           );
         } else
           target =

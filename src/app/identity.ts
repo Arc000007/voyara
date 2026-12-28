@@ -37,7 +37,7 @@ export async function account() {
     `UPDATE "Session" s SET seen=now() FROM "User" u
  WHERE s.digest=$1 AND u.id=s."userId" AND u.status='ACTIVE' AND expires>now()
  AND seen>now()-CASE WHEN role='ADMIN' THEN interval '15 minutes' ELSE interval '1 hour' END
- RETURNING u.id,u.email,u.role,u.name,u.saved,u.zone,u.duty,s.handle`,
+ RETURNING u.id,u.email,u.role,u.name,u.saved,u.zone,u."accessZone",u.duty,s.handle`,
     [await key()],
   );
   return result.rows[0] as
@@ -45,6 +45,7 @@ export async function account() {
         id: string;
         name: string;
         zone: string;
+        accessZone: number;
         duty: Duty | null;
         handle: string;
         saved: string[];

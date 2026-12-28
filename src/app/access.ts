@@ -1,3 +1,4 @@
+export const accessZones = [1, 2, 3];
 export const duties = {
   VERIFIER: "Check time-limited passport results",
   ISSUER: "Issue or revoke assigned zone passes",
