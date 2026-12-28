@@ -7,7 +7,7 @@ Keycloak supplies the traveller or administrator identity. A wallet cannot grant
 | Duty | Scope | Available now |
 |---|---|---|
 | Verifier | Time-limited passport result | Verify tab, single-use codes |
-| Issuer | Assigned zone passes | Zone 1 issue and revocation with holder consent |
+| Issuer | Assigned zone passes | Assigned zone issue and revocation with holder consent |
 | Vendor | Assigned property inventory | Assignment only, pending Phases 21–22 |
 | Operator | Assigned safety incidents | Assignment only, pending Phase 19 |
 | Officer | Assigned case transitions | Assignment only, pending Phase 20 |

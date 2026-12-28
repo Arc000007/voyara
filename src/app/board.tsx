@@ -1,7 +1,7 @@
 import Verify from "./verify";
 import Visits from "./visits";
 import Wallets from "./wallets";
-import { duties, zones } from "./access";
+import { accessZones, duties, zones } from "./access";
 import Assistant from "./intelligence/assistant";
 import { Sparkles } from "lucide-react";
 import { Stays, Bookings } from "./stays";
@@ -159,7 +159,7 @@ export async function Board({
   const travellers = admin
     ? (
         await db.query(
-          `SELECT u.id,u.email,u.name,u.duty,u.status,u."createdAt",count(s.digest)::int AS sessions FROM "User" u LEFT JOIN "Session" s ON s."userId"=u.id AND ${active} WHERE u.role='USER' AND u.status<>'DELETED' GROUP BY u.id ORDER BY u."createdAt" DESC`,
+          `SELECT u.id,u.email,u.name,u.duty,u."accessZone",u.status,u."createdAt",count(s.digest)::int AS sessions FROM "User" u LEFT JOIN "Session" s ON s."userId"=u.id AND ${active} WHERE u.role='USER' AND u.status<>'DELETED' GROUP BY u.id ORDER BY u."createdAt" DESC`,
         )
       ).rows
     : [];
@@ -290,7 +290,10 @@ export async function Board({
         )}
         {tab === "Verify" &&
           (user.duty === "VERIFIER" || user.duty === "ISSUER") && (
-            <Verify issuing={user.duty === "ISSUER"} />
+            <Verify
+              accessZone={user.accessZone}
+              issuing={user.duty === "ISSUER"}
+            />
           )}
         {tab === "Passport" && !admin && <Visits owner={user.id} />}
         {tab === "Intelligence" && <Assistant admin={admin} />}
@@ -553,6 +556,16 @@ export async function Board({
                             {Object.entries(duties).map(([role, scope]) => (
                               <option value={role} key={role}>
                                 {role} · {scope}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                        <label>
+                          Access zone
+                          <select name="accessZone" defaultValue={t.accessZone}>
+                            {accessZones.map((n) => (
+                              <option key={n} value={n}>
+                                Zone {n}
                               </option>
                             ))}
                           </select>

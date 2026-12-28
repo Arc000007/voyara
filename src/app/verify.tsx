@@ -2,7 +2,13 @@
 import { useEffect, useRef, useState } from "react";
 import { ScanLine } from "lucide-react";
 
-export default function Verify({ issuing }: { issuing: boolean }) {
+export default function Verify({
+  issuing,
+  accessZone,
+}: {
+  accessZone: number;
+  issuing: boolean;
+}) {
   const [purpose, setPurpose] = useState(issuing ? "grant" : "visit");
   const video = useRef<HTMLVideoElement>(null);
   const [code, setCode] = useState("");
@@ -65,7 +71,7 @@ export default function Verify({ issuing }: { issuing: boolean }) {
   return (
     <section>
       <h2>
-        <ScanLine /> {issuing ? "Manage Zone 1" : "Check a visit"}
+        <ScanLine /> {issuing ? "Manage Zone " + accessZone : "Check a visit"}
       </h2>
       <p>
         Ask the traveller for a new single-use code. Images stay on this device.
@@ -143,13 +149,15 @@ export default function Verify({ issuing }: { issuing: boolean }) {
           >
             {issuing ? (
               <>
-                <option value="grant">Issue Zone 1 pass</option>
-                <option value="withdrawPass">Revoke Zone 1 pass</option>
+                <option value="grant">Issue Zone {accessZone} pass</option>
+                <option value="withdrawPass">
+                  Revoke Zone {accessZone} pass
+                </option>
               </>
             ) : (
               <>
                 <option value="visit">Verify visit</option>
-                <option value="checkpoint">Zone 1 checkpoint</option>
+                <option value="checkpoint">Zone {accessZone} checkpoint</option>
               </>
             )}
           </select>

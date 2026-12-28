@@ -22,6 +22,7 @@ export async function issuer(
   action: string,
   visit?: Partial<Visit>,
   previous?: Visit,
+  accessZone = 1,
 ): Promise<Proof | null> {
   const publicFields = (v?: Partial<Visit>) =>
     v && {
@@ -57,6 +58,7 @@ export async function issuer(
     req.end(
       JSON.stringify({
         action,
+        accessZone,
         visit: publicFields(visit),
         previous: publicFields(previous),
       }),

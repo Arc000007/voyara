@@ -1,3 +1,4 @@
+import { accessZones } from "../../access";
 import { randomBytes, createHash } from "node:crypto";
 import { account, db, origin } from "../../identity";
 import { issuer } from "../../visit";
@@ -14,6 +15,14 @@ export async function POST(req: Request) {
   const purpose = data?.purpose ?? "visit";
   if (!["visit", "checkpoint", "grant", "withdrawPass"].includes(purpose))
     return deny();
+  const zone =
+    purpose === "visit"
+      ? 0
+      : data?.action === "present"
+        ? (data.accessZone ?? 1)
+        : user.accessZone;
+  if (purpose !== "visit" && !accessZones.includes(zone)) return deny();
+  const scope = purpose + ":" + zone + ":";
   const duty = ["grant", "withdrawPass"].includes(purpose)
     ? "ISSUER"
     : "VERIFIER";
@@ -30,7 +39,7 @@ export async function POST(req: Request) {
     const result = await db.query(
       `UPDATE "Passport" p SET proof=$1,deadline=now()+interval '60 seconds'
  FROM "Wallet" w WHERE p.ref=$2 AND p.owner=$3 AND w.owner=p.owner AND w.network='EVM' AND w.address=p.holder`,
-      [digest(purpose + ":" + code), visit.ref, user.id],
+      [digest(scope + code), visit.ref, user.id],
     );
     if (!result.rowCount) return deny();
     return Response.json(
@@ -45,15 +54,20 @@ export async function POST(req: Request) {
     ? (
         await db.query(
           `UPDATE "Passport" p SET proof=NULL,deadline=NULL
- FROM "User" u,"Wallet" w WHERE p.proof=$1 AND p.deadline>now() AND p.owner<>$2
+ FROM "User" u,"Wallet" w WHERE p.proof=$1 AND p.deadline>now() AND p.owner<>$2 AND EXISTS(SELECT 1 FROM "User" desk WHERE desk.id=$2 AND desk.duty=$3 AND desk."accessZone"=$4 AND desk.status='ACTIVE')
  AND u.id=p.owner AND u.status='ACTIVE' AND w.owner=p.owner AND w.network='EVM' AND w.address=p.holder
  RETURNING p.*`,
-          [digest(purpose + ":" + code), user.id],
+          [digest(scope + code), user.id, duty, user.accessZone],
         )
       ).rows[0]
     : null;
   const proof = visit
-    ? await issuer(purpose === "visit" ? "inspect" : purpose, visit)
+    ? await issuer(
+        purpose === "visit" ? "inspect" : purpose,
+        visit,
+        undefined,
+        zone,
+      )
     : null;
   const valid =
     purpose === "visit"
@@ -64,7 +78,14 @@ export async function POST(req: Request) {
   const audit = await db.query(
     `INSERT INTO "Event"(owner,actor,action)
  SELECT id,'Access desk',$2 FROM "User" WHERE id=$1 AND status='ACTIVE' AND duty=$3`,
-    [user.id, purpose + " " + (valid ? "accepted" : "rejected"), duty],
+    [
+      user.id,
+      purpose +
+        (zone ? " Zone " + zone : "") +
+        " " +
+        (valid ? "accepted" : "rejected"),
+      duty,
+    ],
   );
   if (!audit.rowCount) return deny();
   return Response.json({ valid });
