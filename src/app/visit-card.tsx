@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { Copy, Navigation } from "lucide-react";
+import { accessZones } from "./access";
 import type { Visit } from "./visit";
 export default function VisitCard({
   visit,
@@ -14,8 +15,9 @@ export default function VisitCard({
   status: string;
   block?: number;
   contact: string;
-  zone: string;
+  zone: string[];
 }) {
+  const [selected, setSelected] = useState(1);
   const [purpose, setPurpose] = useState("visit");
   const [notice, setNotice] = useState("");
   const [code, setCode] = useState("");
@@ -48,7 +50,26 @@ export default function VisitCard({
               {visit.holder.slice(0, 8)}…{visit.holder.slice(-6)}
             </p>
           </div>
-          {status === "active" && <p>{zone}</p>}
+          {status === "active" && (
+            <label>
+              Access zone
+              <select
+                disabled={loading}
+                value={selected}
+                onChange={(e) => {
+                  setSelected(Number(e.target.value));
+                  setCode("");
+                  setNotice("");
+                }}
+              >
+                {accessZones.map((n, i) => (
+                  <option value={n} key={n}>
+                    {zone[i]}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           {status === "active" && (
             <label>
               Code purpose
@@ -61,9 +82,11 @@ export default function VisitCard({
                 }}
               >
                 <option value="visit">Verify visit</option>
-                <option value="grant">Issue Zone 1 pass</option>
-                <option value="checkpoint">Zone 1 checkpoint</option>
-                <option value="withdrawPass">Revoke Zone 1 pass</option>
+                <option value="grant">Issue Zone {selected} pass</option>
+                <option value="checkpoint">Zone {selected} checkpoint</option>
+                <option value="withdrawPass">
+                  Revoke Zone {selected} pass
+                </option>
               </select>
             </label>
           )}
@@ -82,6 +105,7 @@ export default function VisitCard({
                     body: JSON.stringify({
                       action: "present",
                       purpose,
+                      accessZone: selected,
                       ref: visit.ref,
                     }),
                   });

@@ -1,3 +1,4 @@
+import { accessZones } from "./access";
 import { db } from "./identity";
 import { issuer, type Visit } from "./visit";
 import VisitCard from "./visit-card";
@@ -95,21 +96,27 @@ export default async function Visits({ owner }: { owner: string }) {
               online?.address === visit.contract
                 ? await issuer("inspect", visit)
                 : null;
-            const grant =
-              proof?.status === "active"
-                ? await issuer("zoneInfo", visit)
-                : null;
+            const grants = await Promise.all(
+              accessZones.map(async (n) => {
+                const grant =
+                  proof?.status === "active"
+                    ? await issuer("zoneInfo", visit, undefined, n)
+                    : null;
+                return (
+                  "Zone " +
+                  n +
+                  " · " +
+                  (grant?.revoked
+                    ? "Revoked"
+                    : grant?.remaining
+                      ? Math.ceil(grant.remaining / 60) + " min remaining"
+                      : "No confirmed pass")
+                );
+              }),
+            );
             return (
               <VisitCard
-                zone={
-                  grant?.revoked
-                    ? "Zone 1 · Revoked"
-                    : grant?.remaining
-                      ? "Zone 1 · " +
-                        Math.ceil(grant.remaining / 60) +
-                        " min remaining"
-                      : "Zone 1 · No confirmed pass"
-                }
+                zone={grants}
                 key={visit.ref}
                 visit={visit}
                 status={proof?.status ?? "unverified"}
