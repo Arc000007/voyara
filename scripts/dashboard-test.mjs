@@ -55,6 +55,96 @@ try {
   const travel = (section) => p.goto(origin + "/dashboard?section=" + section);
   const admin = (section) =>
     a.goto(origin + "/admin/dashboard?section=" + section);
+  await admin("Nearby");
+  assert.equal(
+    await a.getByRole("button", { name: "Search nearby" }).count(),
+    0,
+  );
+  await travel("Nearby");
+  const api = "https://overpass-api.de/api/interpreter";
+  let calls = 0;
+  await p.route(api, async (route) => {
+    calls++;
+    if (calls === 1) return route.fulfill({ status: 503 });
+    await route.fulfill({
+      json: {
+        osm3s: {
+          timestamp_osm_base: new Date(
+            calls === 2 ? 0 : Date.now(),
+          ).toISOString(),
+        },
+        elements: [
+          { lat: 35.006, lon: 135, tags: { name: "Outer", amenity: "clinic" } },
+          {
+            center: { lat: 35.001, lon: 135 },
+            tags: { name: "Inner", amenity: "pharmacy" },
+          },
+        ],
+      },
+    });
+  });
+  await p.evaluate(() =>
+    Object.defineProperty(navigator, "geolocation", {
+      configurable: true,
+      value: { getCurrentPosition: (_, fail) => fail() },
+    }),
+  );
+  await click(p, "Use GPS");
+  await check(p, "Location unavailable");
+  await p.getByLabel("Latitude").fill("35");
+  await p.getByLabel("Longitude").fill("135");
+  await click(p, "Search nearby");
+  await check(p, "Search unavailable");
+  await click(p, "Search nearby");
+  await check(p, "outdated");
+  await click(p, "Search nearby");
+  await check(p, "111 m");
+  await click(p, "Locate Outer");
+  assert.match(
+    await p.getByText("Walking directions").getAttribute("href"),
+    /35.006/,
+  );
+  await shot(p, "nearby");
+  await p.getByLabel("Radius").selectOption("500");
+  assert.equal(await p.getByText("Walking directions").count(), 0);
+  await p.evaluate(() =>
+    Object.defineProperty(navigator, "geolocation", {
+      value: {
+        getCurrentPosition: (ok) =>
+          ok({ coords: { latitude: 35, longitude: 135 } }),
+      },
+    }),
+  );
+  await click(p, "Use GPS");
+  await click(p, "Search nearby");
+  await check(p, "111 m");
+  assert.equal(await p.getByText("Outer", { exact: false }).count(), 0);
+  await p.setViewportSize({ width: 390, height: 844 });
+  await shot(p, "nearby-mobile");
+  await p.setViewportSize({ width: 1366, height: 900 });
+  for (const [category, tag] of Object.entries({
+    Heritage: "[historic]",
+    Attractions: '[tourism="attraction"]',
+    Museums: '[tourism="museum"]',
+    Lodging: "hotel|hostel",
+    Food: "restaurant|cafe",
+    Retail: "[shop]",
+    Leisure: "[leisure]",
+    "Essential services": "hospital|clinic",
+  })) {
+    await p.getByLabel("Category").selectOption(category);
+    const pending = p.waitForRequest(api);
+    await click(p, "Search nearby");
+    const request = await pending;
+    const query = new URLSearchParams(request.postData()).get("data");
+    assert.ok(query.includes(tag), category);
+    assert.ok(query.includes("585,35.000,135.000"));
+    await check(p, "111 m");
+  }
+  await p.unroute(api);
+  console.log(
+    "Nearby GPS, fallback, retry, stale data, directions and radius passed",
+  );
   await p.goto(origin, { waitUntil: "networkidle" });
   await click(p, "Save Kyoto");
   await check(p, "Saved (1)");
