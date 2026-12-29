@@ -55,6 +55,84 @@ try {
   const travel = (section) => p.goto(origin + "/dashboard?section=" + section);
   const admin = (section) =>
     a.goto(origin + "/admin/dashboard?section=" + section);
+  await admin("Zones");
+  assert.equal(await a.getByText("Personal zone").count(), 0);
+  const z = await fixture("USER", "Zone");
+  z.setDefaultTimeout(5000);
+  await z.clock.install();
+  await z.goto(origin + "/dashboard?section=Zones");
+  await z.evaluate(() =>
+    Object.defineProperty(navigator, "geolocation", {
+      value: {
+        watchPosition(success, fail) {
+          window.fix = (latitude) =>
+            success({
+              timestamp: Date.now(),
+              coords: { latitude, longitude: 73.8567, accuracy: 5 },
+            });
+          window.deny = () => fail({ code: 1 });
+          return 0;
+        },
+        clearWatch(id) {
+          window.cleared = id;
+        },
+      },
+    }),
+  );
+  await z.getByLabel("Manual check").selectOption("Pune");
+  await check(z, "Pune centre · Inside");
+  await z.getByLabel("Manual check").selectOption("Paris");
+  await check(z, "Paris centre · Outside");
+  await z.getByLabel("Alert priority").selectOption("Warning");
+  const fix = async (lat, ms = 1000) => {
+    await z.clock.fastForward(ms);
+    await z.evaluate((v) => window.fix(v), lat);
+  };
+  for (const shape of ["0", "4", "6"]) {
+    await z.getByLabel("Boundary").selectOption(shape);
+    await click(z, "Start GPS monitoring");
+    await fix(18.53);
+    await check(z, "Outside");
+    await fix(18.5204);
+    await check(z, "Warning · Entered");
+    await click(z, "Acknowledge");
+    await check(z, "Acknowledged");
+    await fix(18.5249);
+    await check(z, "Boundary uncertain");
+    assert.equal(await z.getByText("Warning · Exited").count(), 0);
+    await fix(18.5204);
+    await fix(18.5204, 31000);
+    await fix(18.5204, 31000);
+    await check(z, "Dwell · 1 minute");
+    await fix(18.53);
+    await check(z, "Warning · Exited");
+    await click(z, "Stop monitoring");
+    await check(z, "Monitoring unavailable");
+    assert.equal(await z.evaluate(() => window.cleared), 0);
+  }
+  await z.clock.fastForward(301000);
+  assert.equal(await z.locator(".fence li").count(), 0);
+  await click(z, "Start GPS monitoring");
+  await z.context().setOffline(true);
+  try {
+    await check(z, "Offline, local only");
+    await fix(18.5204);
+    await check(z, "Started inside");
+  } finally {
+    await z.context().setOffline(false);
+  }
+  await z.getByText("Offline, local only").waitFor({ state: "hidden" });
+  await z.evaluate(() => window.deny());
+  await check(z, "Location permission denied");
+  await click(z, "Start GPS monitoring");
+  await z.clock.fastForward(46000);
+  await check(z, "GPS timed out");
+  await z.setViewportSize({ width: 390, height: 844 });
+  await shot(z, "zones-mobile");
+  await z.close();
+  console.log(
+    "Zone paths, noise, dwell, acknowledgement, expiry, offline and permission loss passed",
+  );
   await admin("Nearby");
   assert.equal(
     await a.getByRole("button", { name: "Search nearby" }).count(),

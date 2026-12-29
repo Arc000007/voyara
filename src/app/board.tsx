@@ -1,3 +1,4 @@
+import Zones from "./zones";
 import Nearby from "./nearby";
 import Verify from "./verify";
 import Visits from "./visits";
@@ -50,6 +51,7 @@ const tabs = {
   Bookings: BookOpenCheck,
   Verify: ShieldCheck,
   Nearby: Navigation,
+  Zones: ShieldCheck,
   Passport: ShieldCheck,
   Overview: House,
   Trips: CalendarDays,
@@ -116,6 +118,7 @@ export async function Board({
         "Intelligence",
         "Passport",
         "Nearby",
+        "Zones",
         "Stays",
         "Bookings",
         "Trips",
@@ -298,6 +301,7 @@ export async function Board({
               issuing={user.duty === "ISSUER"}
             />
           )}
+        {tab === "Zones" && !admin && <Zones />}
         {tab === "Nearby" && !admin && <Nearby />}
         {tab === "Passport" && !admin && <Visits owner={user.id} />}
         {tab === "Intelligence" && <Assistant admin={admin} />}
