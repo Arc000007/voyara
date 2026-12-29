@@ -1,0 +1,33 @@
+.fence .zone-state,
+.fence li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 18px;
+  border-radius: 18px;
+  background: var(--ice);
+  margin: 20px 0;
+}
+.fence ul {
+  list-style: none;
+  padding: 0;
+}
+.fence h3 {
+  margin-top: 26px;
+}
+.fence button {
+  white-space: normal;
+}
+.fence label select {
+  max-width: 100%;
+}
+.board main .fence form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 175px), 1fr));
+}
+.board main .fence form button {
+  grid-column: 1/-1;
+  justify-content: center;
+}
