@@ -2,6 +2,12 @@
 
 See [the 14-group handoff](production-handoff.md) for the latest test boundaries.
 
+## Follow-up to ff4ae73
+
+A clean production build served the integrated Chrome checks with a disposable PostgreSQL database. All 24 explicit routes passed targeted assertions. The browser suite also checked that unsupported manual QR content stays local, tracker-tagged duplicates do not inflate crime counts, and the planner summary excludes other cities and expired reports. Hotel tests covered a reconnected wallet, a fresh review, stale and future prices on amendments, and unchanged booking length after denial. The cold restore verified the enrollment, CID and delivery columns.
+
+Anvil passed issuance, renewal, revocation, zone and escrow tests. LiteSVM passed an intentionally failed SPL issue with no residual mint or token account, successful retry, duplicate refusal and independent issuance. The shared account decoder checks the token program, holder, mint, supply, frozen state and removed authorities. Both combined Anchor clients passed syntax checks only. Cargo, the SBF build toolchain and a validator were unavailable. No external performance, legal or production claims follow from these tests.
+
 Scope: synthetic accounts and reservations in a disposable PostgreSQL cluster, Chrome, private Anvil chain 31337 and LiteSVM. No live credentials, agency delivery, supplier booking or financial settlement. The release gate stays closed until the remaining checks are reviewed.
 
 | Group | Exercised in this revision | Remaining release evidence |
@@ -24,7 +30,7 @@ Scope: synthetic accounts and reservations in a disposable PostgreSQL cluster, C
 | V22 | [Navigation, keyboard access and mobile recovery](../architecture/navigation.md) | Screen reader and physical device review. |
 | V23 | Six duty assignments, access boundaries, end-session, suspension, reactivation and erasure | Production identity-provider validation. |
 | V24 | Local stock and directory separation, quote provenance | Local directory mapping and duplicate checks passed. No live supplier contract. |
-| V25 | Readiness checks application tables. All 19 migrations applied. Offline cold copy restored in an isolated drill. | No live monitoring, production upgrade or failover performed. |
+| V25 | Readiness checks application tables. All 20 migrations applied. Offline cold copy restored in an isolated drill. | No live monitoring, production upgrade or failover performed. |
 | V26 | Browser, account isolation, offline recovery, chain and concurrency suites | External integrations, performance budgets and complete release matrix remain unverified. |
 
 ## Reproduction
