@@ -137,8 +137,8 @@ export default function Reports({
           ))}
           <h3>Crime reports by sector</h3>
           <p>
-            North up · Darker cells indicate more reports across all topics
-            classified as crime in this period. A dash means no data.
+            North up · Counts of reviewed crime reports across the selected
+            period. Shading shows 1, 2 or 3+ reports. A dash means no data.
           </p>
           <div className="sectors">
             {sectors.map((k) => {
