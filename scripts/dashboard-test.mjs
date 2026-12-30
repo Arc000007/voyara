@@ -1,3 +1,4 @@
+import { audit } from "./release-sample.mjs";
 import { workflows } from "./workflows-check.mjs";
 import { checkPlanner } from "./planner-check.mjs";
 import { testWallets } from "./wallet-test.mjs";
@@ -58,6 +59,12 @@ try {
   const travel = (section) => p.goto(origin + "/dashboard?section=" + section);
   const admin = (section) =>
     a.goto(origin + "/admin/dashboard?section=" + section);
+  await a.goto(origin + "/admin/dashboard", { waitUntil: "networkidle" });
+  assert.equal(
+    await audit(a, "admin-overview"),
+    0,
+    "Administrator accessibility failures",
+  );
   await admin("Zones");
   assert.equal(await a.getByText("Personal zone").count(), 0);
   const z = await fixture("USER", "Zone");
