@@ -1,9 +1,11 @@
 import { createHash, randomUUID } from "node:crypto";
 import { Pool } from "pg";
 import assert from "node:assert/strict";
+import { releaseMatrix } from "./release-matrix.mjs";
 import { chromium } from "playwright";
 const origin = process.env.PREVIEW_ORIGIN || "http://127.0.0.1:3000";
 assert.match(origin, /^http:\/\/127\.0\.0\.1:\d+$/);
+const asserted = new Set();
 const browser = await chromium.launch({ channel: "chrome" });
 try {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
@@ -26,6 +28,114 @@ try {
   assert.match(
     response.headers()["content-security-policy"],
     /frame-ancestors 'none'/,
+  );
+  asserted.add("/api/health");
+  for (const path of [
+    "/actions",
+    "/reservations",
+    "/auth/logout",
+    "/api/escrow",
+    "/api/intelligence",
+    "/api/market",
+    "/api/passport",
+    "/api/planner",
+    "/api/verify",
+    "/api/wallet",
+  ]) {
+    const rejected = await page.request.post(origin + path, {
+      headers: { Origin: "https://invalid.example" },
+      maxRedirects: 0,
+    });
+    assert.equal(rejected.status(), 403, path);
+    asserted.add(path);
+  }
+  for (const [path, status] of Object.entries({
+    "/api/alerts": 403,
+    "/api/evidence": 404,
+    "/api/metadata": 404,
+    "/property-photo": 404,
+    "/ipfs/invalid": 400,
+    "/dashboard": 307,
+    "/admin/dashboard": 307,
+    "/auth/callback": 307,
+    "/auth/start": 307,
+  })) {
+    const result = await page.request.get(origin + path, { maxRedirects: 0 });
+    assert.equal(result.status(), status, path);
+    const destination = result.headers().location;
+    if (path === "/dashboard")
+      assert.equal(new URL(destination, origin).href, origin + "/login");
+    if (path === "/admin/dashboard")
+      assert.equal(new URL(destination, origin).href, origin + "/admin/login");
+    if (path === "/auth/callback")
+      assert.equal(destination, origin + "/login?error=failed");
+    if (
+      path === "/auth/start" &&
+      destination !== origin + "/login?error=offline"
+    ) {
+      const target = new URL(destination);
+      assert.equal(
+        target.searchParams.get("redirect_uri"),
+        origin + "/auth/callback",
+      );
+      assert.equal(target.searchParams.get("code_challenge_method"), "S256");
+    }
+    asserted.add(path === "/ipfs/invalid" ? "/ipfs/[cid]" : path);
+  }
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  page.setDefaultTimeout(8000);
+  await page.reload({ waitUntil: "networkidle" });
+  await page.getByRole("link", { name: "Skip to content" }).focus();
+  await page.keyboard.press("Enter");
+  await page.waitForFunction(() => document.activeElement?.id === "content");
+  assert.equal(
+    await page.evaluate(
+      () => getComputedStyle(document.documentElement).scrollBehavior,
+    ),
+    "auto",
+  );
+  await page.getByRole("button", { name: "Open menu" }).focus();
+  await page.keyboard.press("Enter");
+  const overview = page
+    .getByRole("navigation", { name: "Main" })
+    .getByRole("link", { name: "Overview" });
+  await overview.waitFor();
+  await page.waitForFunction(
+    () => document.activeElement?.textContent === "Overview",
+  );
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(
+    () => document.activeElement?.getAttribute("aria-label") === "Open menu",
+  );
+  const dark = page.getByRole("button", { name: "Dark mode", exact: true });
+  await dark.focus();
+  await page.keyboard.press("Enter");
+  await page.getByRole("button", { name: "Light mode", exact: true }).waitFor();
+  await page.reload({ waitUntil: "networkidle" });
+  assert.equal(await page.locator("html").getAttribute("data-theme"), "dark");
+  await page.getByRole("button", { name: "Light mode", exact: true }).click();
+  await dark.waitFor();
+  const footer = page.getByRole("contentinfo");
+  for (const label of ["About", "Contact"]) {
+    await footer.getByRole("link", { name: label, exact: true }).click();
+    assert.equal(new URL(page.url()).hash, "#" + label.toLowerCase());
+    await page.locator("#" + label.toLowerCase() + " h2").waitFor();
+  }
+  asserted.add("/");
+  await page.getByRole("link", { name: "Sign in for support" }).click();
+  await page.getByRole("heading", { name: "Welcome back" }).waitFor();
+  asserted.add("/login");
+  await page.goto(origin, { waitUntil: "networkidle" });
+  await page.getByRole("link", { name: "Discover stays", exact: true }).click();
+  await page.getByRole("heading", { name: "Discover stays" }).waitFor();
+  asserted.add("/discover");
+  await page.getByRole("link", { name: "Voyara", exact: true }).click();
+  await footer.getByRole("link", { name: "Administrator sign in" }).click();
+  await page.getByRole("heading", { name: "Admin sign in" }).waitFor();
+  asserted.add("/admin/login");
+  await page.goto(origin, { waitUntil: "networkidle" });
+  console.log(
+    "Public keyboard navigation, theme persistence, discovery and sign-in passed",
   );
   // Only enable fixture writes on the throwaway, loopback test cluster.
   if (
@@ -50,6 +160,18 @@ try {
       await account
         .context()
         .addCookies([{ url: origin, name: "voyara", value: token }]);
+      await account.goto(origin, { waitUntil: "networkidle" });
+      await account
+        .locator("#contact")
+        .getByRole("link", { name: "Open support" })
+        .click();
+      await account
+        .getByRole("heading", { name: "Support requests" })
+        .waitFor();
+      assert.equal(
+        new URL(account.url()).searchParams.get("section"),
+        "Support",
+      );
       for (const width of [1366, 390, 320]) {
         await account.setViewportSize({ width, height: 720 });
         await account.goto(origin + "/dashboard", { waitUntil: "networkidle" });
@@ -105,6 +227,7 @@ try {
           .getByRole("heading", { name: "Voyara help desk" })
           .waitFor();
       }
+      asserted.add("/dashboard");
       console.log(
         "Dashboard routes, keyboard skip, mobile layout and help passed",
       );
@@ -125,6 +248,7 @@ try {
     ),
     true,
   );
+  assert.deepEqual(releaseMatrix(asserted).unchecked, []);
   console.log("Local readiness, headers, manifest and offline recovery passed");
 } finally {
   await browser.close();

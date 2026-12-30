@@ -23,3 +23,36 @@
     outline: 3px solid Highlight !important;
   }
 }
+.site .public-guide {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: clamp(20px, 5vw, 64px);
+  padding-block: clamp(24px, 4vw, 48px);
+  border-top: 1px solid var(--hairline);
+}
+.site .public-guide h2 {
+  font-size: clamp(1.25rem, 2vw, 1.5rem);
+  line-height: 1.25;
+  letter-spacing: -0.03em;
+  margin: 0;
+}
+.site .public-guide p {
+  margin: 10px 0;
+  color: var(--secondary);
+  max-width: 49ch;
+  line-height: 1.55;
+}
+.site .public-guide a,
+.site footer a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 4px;
+}
+.site .public-guide a {
+  color: var(--action);
+  font-weight: 600;
+}
+.site .public-guide a:hover {
+  text-decoration: underline;
+}
