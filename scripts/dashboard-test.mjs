@@ -467,9 +467,21 @@ try {
   }
   assert.match((await post(a, history)).headers().location, /published/);
   assert.match((await post(a, history)).headers().location, /already/);
+  assert.match(
+    (await post(a, { ...history, period: "2020-02", E: "12" })).headers()
+      .location,
+    /published/,
+  );
   await travel("Safety");
   await click(p, "Confirm city");
   await check(p, "2 of 9 sectors covered");
+  await p.getByLabel("Reporting month").selectOption({ label: "2020-02" });
+  await check(p, "12 reports in covered sectors");
+  assert.equal(
+    await p.getByRole("link", { name: /Dataset ·/ }).getAttribute("href"),
+    history.source,
+  );
+  await p.getByLabel("Reporting month").selectOption({ label: "2020-03" });
   await check(p, "34 reports in covered sectors");
   assert.deepEqual(await p.locator(".history-grid strong").allTextContents(), [
     "0",
@@ -489,6 +501,9 @@ try {
   await admin("Safety");
   await click(a, "Confirm city");
   await click(a, "Withdraw 2020-03 counts");
+  await check(a, "Historical counts withdrawn");
+  await click(a, "Confirm city");
+  await click(a, "Withdraw 2020-02 counts");
   await check(a, "Historical counts withdrawn");
   console.log(
     "Historical sector counts, consent, isolation, duplicate and withdrawal checks passed",
@@ -545,6 +560,26 @@ try {
   assert.equal((await cityFeed("Paris")).length, 0);
   await click(p, "Suggest from GPS");
   await check(p, "Location unavailable");
+  await p.evaluate(() => {
+    navigator.geolocation.getCurrentPosition = (ok) =>
+      ok({ coords: { latitude: 48.8566, longitude: 2.3522, accuracy: 25 } });
+  });
+  await click(p, "Suggest from GPS");
+  await check(p, "Approximate match");
+  const area = p.locator(".brief-tools select").first();
+  assert.equal(await area.inputValue(), "Paris");
+  assert.equal(await p.locator(".sectors").count(), 0);
+  await click(p, "Confirm city");
+  await check(p, "Current conditions unknown");
+  await p.evaluate(() => {
+    navigator.geolocation.getCurrentPosition = (ok) =>
+      ok({
+        coords: { latitude: 18.5204, longitude: 73.8567, accuracy: 20000 },
+      });
+  });
+  await click(p, "Suggest from GPS");
+  await check(p, "Location unavailable");
+  await area.selectOption("Pune");
   await click(p, "Confirm city");
   await check(p, "Critical · Synthetic notice");
   assert.equal(await p.locator(".sectors strong").nth(4).innerText(), "1");
@@ -678,6 +713,21 @@ try {
   await check(timeline, "Delivered to local desk");
   await check(timeline, "Operator acknowledged");
   await check(timeline, "Resolved");
+  const draft = p
+    .getByRole("textbox", { name: "Editable complaint draft" })
+    .first();
+  assert.match(await draft.inputValue(), /panic incident/i);
+  const complaints = async () =>
+    Number(
+      (
+        await pg.query('SELECT count(*) AS n FROM "Complaint" WHERE owner=$1', [
+          ids[0],
+        ])
+      ).rows[0].n,
+    );
+  const before = await complaints();
+  await draft.fill("Unsubmitted test draft");
+  assert.equal(await complaints(), before);
   await travel("Help");
   assert.equal(await p.getByText("18.50000,73.90000").count(), 0);
   console.log(
@@ -818,8 +868,29 @@ try {
         .querySelector("input[required]")
         ?.value.startsWith("voyara:check:v1:"),
     );
+    const manualRef = (
+      await pg.query('SELECT ref FROM "Passport" WHERE owner=$1', [ids[0]])
+    ).rows[0].ref;
+    const receipt = verifier.getByLabel("Visit reference");
+    await receipt.fill("0x" + "0".repeat(64));
+    await click(verifier, "Check visit");
+    await check(verifier, "Not verified.");
+    await receipt.fill(manualRef);
+    await verifier.getByLabel("Single-use code").fill(code);
     await click(verifier, "Check visit");
     await check(verifier, "Active visit confirmed.");
+    await receipt.fill("");
+    const audit = await pg.query(
+      `SELECT action FROM "Event" WHERE owner=$1 AND actor='Access desk'`,
+      [ids.at(-1)],
+    );
+    assert.ok(audit.rows.some((r) => r.action === "visit accepted"));
+    assert.ok(audit.rows.some((r) => r.action === "visit rejected"));
+    assert.ok(
+      audit.rows.every(
+        (r) => !r.action.includes(manualRef) && !r.action.includes(code),
+      ),
+    );
     assert.deepEqual(await (await verify(verifier, code)).json(), {
       valid: false,
     });
@@ -846,7 +917,21 @@ try {
     assert.deepEqual(await (await verify(verifier, expired)).json(), {
       valid: false,
     });
-    console.log("Image QR, verifier role, atomic replay and expiry passed");
+    await travel("Planner");
+    await p.getByLabel("Allow one local photo check").check();
+    await p
+      .getByLabel("Check a photo")
+      .setInputFiles({
+        name: "receipt.png",
+        mimeType: "image/png",
+        buffer: qrImage,
+      });
+    await check(p, "QR detected.");
+    assert.equal(await p.getByText(code, { exact: false }).count(), 0);
+    await travel("Passport");
+    console.log(
+      "Reference matching, private audit, QR detection, atomic replay and expiry passed",
+    );
     const desk = await fixture("USER", "Issuer");
     await pg.query(`UPDATE "User" SET duty='ISSUER' WHERE id=$1`, [ids.at(-1)]);
     await desk.goto(origin + "/dashboard?section=Verify");
