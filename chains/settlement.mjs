@@ -25,21 +25,31 @@ export async function settlementService(provider, signer, compiled) {
     return w;
   }
   const cases = new Map();
-  return async ({ ref, amount, vendor }) => {
+  return async ({ ref, amount, vendor, payout, disputed }) => {
     if (
       ![ref, vendor].every((s) => /^0x[0-9a-f]{64}$/.test(s)) ||
       !Number.isSafeInteger(amount) ||
       amount <= 0 ||
-      amount > 60000000
+      amount > 60000000 ||
+      !Number.isSafeInteger(payout) ||
+      payout < 0 ||
+      payout > amount ||
+      (!disputed && payout !== amount)
     )
       throw Error();
     if (!cases.has(ref)) {
       const guest = await participant(),
         seller = await participant();
-      cases.set(ref, { guest, seller, amount, vendor });
+      cases.set(ref, { guest, seller, amount, vendor, payout, disputed });
     }
     const c = cases.get(ref);
-    if (c.amount !== amount || c.vendor !== vendor) throw Error();
+    if (
+      c.payout !== payout ||
+      c.disputed !== disputed ||
+      c.amount !== amount ||
+      c.vendor !== vendor
+    )
+      throw Error();
     const { guest, seller } = c;
     const key = ref;
     if ((await registry.idOf(seller.address)) === "0x" + "0".repeat(64))
@@ -60,7 +70,12 @@ export async function settlementService(provider, signer, compiled) {
     if ((await state()) === 1)
       await (await escrow.connect(seller).advance(ref, 2)).wait();
     if ((await state()) === 2) await (await buyer.advance(ref, 3)).wait();
-    if ((await state()) === 3) await (await buyer.release(ref)).wait();
+    if ((await state()) === 3)
+      await (
+        await (disputed ? buyer.advance(ref, 4) : buyer.release(ref))
+      ).wait();
+    if (disputed && (await state()) === 4)
+      await (await escrow.resolve(ref, BigInt(payout))).wait();
     const record = await escrow.stays(ref);
     const transitions = await escrow.queryFilter(
       escrow.filters.Transition(ref),
@@ -75,7 +90,8 @@ export async function settlementService(provider, signer, compiled) {
       record.amount !== BigInt(amount) ||
       record.guest !== guest.address ||
       record.vendor !== seller.address ||
-      transitions.map((e) => e.args.state).join() !== "1,2,3,5" ||
+      transitions.map((e) => e.args.state).join() !==
+        (disputed ? "1,2,3,4,5" : "1,2,3,5") ||
       settlements.length !== 1
     )
       throw Error("Unexpected escrow history");
@@ -94,8 +110,8 @@ export async function settlementService(provider, signer, compiled) {
     }
     const [settled] = settlements;
     if (
-      settled.args.refund !== 0n ||
-      settled.args.payout !== record.amount ||
+      settled.args.refund !== BigInt(amount - payout) ||
+      settled.args.payout !== BigInt(payout) ||
       settled.transactionHash !== transitions.at(-1).transactionHash
     )
       throw Error();
@@ -104,7 +120,9 @@ export async function settlementService(provider, signer, compiled) {
       hash: settled.transactionHash,
       block: settled.blockNumber,
       address: escrow.target,
-      payout: amount,
+      payout,
+      refund: amount - payout,
+      disputed,
       deadline: Number(record.deadline),
     };
   };

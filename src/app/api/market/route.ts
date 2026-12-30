@@ -137,6 +137,7 @@ export async function POST(req: Request) {
         t?.offer ||
         b.total !== amount ||
         field("arrival") !== b.arrival ||
+        Number(field("guests")) !== b.guests ||
         field("departure") !== b.departure
       )
         return back("Booking changed or listed. Review your stay.");

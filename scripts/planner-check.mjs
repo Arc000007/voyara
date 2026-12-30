@@ -77,6 +77,69 @@ export async function checkPlanner({
       await p.getByLabel("Transcript", { exact: true }).inputValue(),
       "",
     );
+    const consent = p.getByLabel("Allow one on-device microphone session");
+    const start = p.getByRole("button", { name: "Start microphone" });
+    await p.evaluate(() => {
+      Object.defineProperty(window, "SpeechRecognition", {
+        configurable: true,
+        value: class {
+          processLocally = false;
+          start() {
+            window.plannerMock = this;
+          }
+          abort() {
+            window.plannerAborted = true;
+          }
+        },
+      });
+    });
+    await consent.check();
+    await start.click();
+    await check(p, "Listening on device");
+    assert.equal(
+      await p.evaluate(() => window.plannerMock.processLocally),
+      true,
+    );
+    await p.evaluate(() =>
+      window.plannerMock.onresult({ results: [[{ transcript: "Thank you" }]] }),
+    );
+    await check(p, "धन्यवाद।");
+    await click(p, "Stop microphone");
+    assert.equal(await p.evaluate(() => window.plannerAborted), true);
+    assert.equal(await start.isDisabled(), true);
+    await click(p, "Clear transcript");
+    await p.evaluate(() => {
+      Object.defineProperty(window, "SpeechRecognition", {
+        configurable: true,
+        value: undefined,
+      });
+    });
+    await consent.check();
+    await start.click();
+    await check(p, "Local dictation unavailable");
+    assert.equal(await start.isDisabled(), true);
+    const photo = p.getByLabel("Check a photo");
+    assert.equal(await photo.isDisabled(), true);
+    await p.getByLabel("Allow one local photo check").check();
+    const pixels = await p.evaluate(() => {
+      const c = document.createElement("canvas");
+      c.width = c.height = 32;
+      const ctx = c.getContext("2d");
+      ctx.fillRect(0, 0, 32, 32);
+      return c.toDataURL().split(",")[1];
+    });
+    await photo.setInputFiles({
+      name: "fixture.png",
+      mimeType: "image/png",
+      buffer: Buffer.from(pixels, "base64"),
+    });
+    await check(p, "Mostly dark.");
+    assert.equal(await photo.isDisabled(), true);
+    await click(p, "Clear photo check");
+    assert.equal(
+      await p.getByText("Mostly dark.", { exact: false }).count(),
+      0,
+    );
     console.log(
       "Itinerary persistence, conflicts, advisory isolation, translation and voice consent passed",
     );

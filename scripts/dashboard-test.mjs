@@ -279,6 +279,15 @@ try {
     const metadata = origin + "/api/metadata?hotel=" + propertyId;
     const published = await p.request.get(metadata);
     assert.match(published.headers()["x-content-cid"], /^bafkrei/);
+    const pinned = metadata + "&cid=" + published.headers()["x-content-cid"];
+    assert.equal((await p.request.get(pinned)).status(), 200);
+    assert.equal(
+      (
+        await p.request.get(origin + "/api/metadata?hotel=" + randomUUID())
+      ).status(),
+      404,
+    );
+
     assert.equal((await p.request.get(metadata + "&cid=wrong")).status(), 410);
     assert.ok(!(await published.text()).includes("Hidden review code"));
 
@@ -328,6 +337,27 @@ try {
       unitId,
     });
     await travel("Vendors");
+    const splitReplay = () =>
+      p.request.post(origin + "/api/escrow", {
+        headers: { origin },
+        data: { id: stayId, payout: 999 },
+      });
+    if (process.env.TEST_PASSPORT === "1") {
+      const receipt = await (await splitReplay()).json();
+      assert.equal(receipt.refund, 60);
+      assert.equal(receipt.payout, 40);
+      console.log("Dispute reconciliation passed on Anvil");
+    }
+    const img = (
+      await pg.query(
+        "UPDATE \"Evidence\" SET created=now()-interval '31 days' WHERE owner=$1 RETURNING id",
+        [ids[0]],
+      )
+    ).rows[0];
+    assert.equal(
+      (await p.request.get(origin + "/api/evidence?id=" + img.id)).status(),
+      404,
+    );
     const rating = {
       action: "vendorRate",
       id: vendorId,
@@ -342,6 +372,9 @@ try {
     await fill(a, "reason", "Review required");
     await click(a, "Suspend vendor");
     await check(a, "Suspended · Kyoto");
+    assert.equal((await p.request.get(pinned)).status(), 410);
+
+    assert.equal((await splitReplay()).status(), 403);
     await travel("Vendors");
     assert.equal(await p.getByText("Synthetic vendor").count(), 0);
     console.log(
@@ -427,6 +460,12 @@ try {
       value: { getCurrentPosition: (_, fail) => fail() },
     }),
   );
+  const cityFeed = async (city) =>
+    (
+      await (await p.request.get(origin + "/api/alerts?city=" + city)).json()
+    ).filter((e) => e.section === "Safety");
+  assert.equal((await cityFeed("Pune")).length, 1);
+  assert.equal((await cityFeed("Paris")).length, 0);
   await click(p, "Suggest from GPS");
   await check(p, "Location unavailable");
   await click(p, "Confirm city");
@@ -492,8 +531,25 @@ try {
     (await (await p.request.get(alerts)).json()).find((e) => e.event === event)
       .seen,
   );
+  await p.route(alerts + "?*", (route) => route.abort(), { times: 1 });
   await travel("Alerts");
-  await check(p, "Panic · Queued");
+  await check(p, "Disconnected. Retrying");
+  await p
+    .getByText("Panic · Queued", { exact: false })
+    .first()
+    .waitFor({ timeout: 18000 });
+  console.log("Alert retry after disconnection passed");
+
+  assert.equal((await read(p)).status(), 204);
+  assert.equal(
+    (
+      await pg.query(
+        'SELECT count(*)::int n FROM "AlertRead" WHERE owner=$1 AND event=$2',
+        [ids[0], event],
+      )
+    ).rows[0].n,
+    1,
+  );
   await travel("Help");
 
   const incident = (
@@ -580,6 +636,41 @@ try {
       ids.at(-1),
     ]);
     await verifier.goto(origin + "/dashboard?section=Verify");
+    await verifier.evaluate(async (png) => {
+      const img = new Image();
+      img.src = "data:image/png;base64," + png;
+      await img.decode();
+      const canvas = document.createElement("canvas");
+      canvas.width = img.width;
+      canvas.height = img.height;
+      const ctx = canvas.getContext("2d");
+      Object.defineProperty(navigator, "mediaDevices", {
+        value: {
+          getUserMedia: async () => {
+            const stream = canvas.captureStream(10);
+            window.mockTrack = stream.getVideoTracks()[0];
+            const timer = setInterval(() => {
+              if (window.mockTrack.readyState === "ended") clearInterval(timer);
+              else ctx.drawImage(img, 0, 0);
+            }, 50);
+            return stream;
+          },
+        },
+      });
+    }, qrImage.toString("base64"));
+    await click(verifier, "Use camera");
+    await verifier.waitForFunction(
+      () => document.querySelector("video")?.currentTime > 0,
+    );
+    await click(verifier, "Scan frame");
+    await verifier.waitForFunction(() =>
+      document
+        .querySelector("input[required]")
+        ?.value.startsWith("voyara:check:v1:"),
+    );
+    await verifier.waitForFunction(
+      () => window.mockTrack.readyState === "ended",
+    );
     await verifier.locator("input[type=file]").setInputFiles({
       name: "visit.png",
       mimeType: "image/png",

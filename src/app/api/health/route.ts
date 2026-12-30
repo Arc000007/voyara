@@ -9,7 +9,9 @@ const pool = new Pool({
 
 export async function GET() {
   try {
-    await pool.query('SELECT 1 FROM "User" LIMIT 0');
+    await pool.query(
+      'SELECT u.id,b.confirmation,t.itinerary,m.token,e.created FROM "User" u,"Booking" b,"Trip" t,"MarketTicket" m,"Evidence" e LIMIT 0',
+    );
     return Response.json({ ready: true });
   } catch {
     return Response.json({ ready: false }, { status: 503 });

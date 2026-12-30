@@ -367,3 +367,90 @@
 .workspace .visit-face select {
   margin-top: 6px;
 }
+
+.workspace .desk-shortcut {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  border-radius: 14px;
+  padding: 0 12px;
+  color: var(--accent);
+  font-weight: 600;
+  background: var(--ice);
+}
+.workspace .desk-shortcut:is(:hover, [aria-current]) {
+  background: var(--action-fill);
+  color: white;
+}
+.workspace nav a:focus-visible {
+  outline-offset: -3px;
+}
+@media (min-width: 781px) {
+  .workspace .desk-shortcut {
+    margin-top: 18px;
+    flex-shrink: 0;
+  }
+  .workspace nav {
+    margin: 14px 0;
+    min-height: 72px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    align-content: start;
+    flex: 1;
+  }
+}
+@media (max-width: 780px) {
+  .board.workspace aside {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    padding-top: max(8px, env(safe-area-inset-top));
+    overflow: visible;
+  }
+  .workspace aside nav {
+    grid-column: 1/-1;
+  }
+  .workspace aside form {
+    margin-right: 4px;
+  }
+  .workspace .brand {
+    font-size: 20px;
+    gap: 4px;
+    padding: 0 8px;
+  }
+  .workspace aside button {
+    gap: 5px;
+    font-size: 13px;
+  }
+  .workspace main :is(a, button, input, select, textarea, summary, [tabindex]) {
+    scroll-margin-top: 72px;
+  }
+  html:has(.workspace) {
+    scroll-padding-top: 140px;
+  }
+}
+@media (max-width: 360px) {
+  .workspace .brand svg,
+  .workspace aside button svg {
+    display: none;
+  }
+}
+@media (max-width: 780px) and (max-height: 480px) {
+  .board.workspace aside {
+    position: static;
+  }
+  .workspace .desk-shortcut {
+    position: fixed;
+    right: 12px;
+    bottom: 12px;
+    z-index: 20;
+    box-shadow: 0 2px 12px var(--line);
+  }
+  .board.workspace aside {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+}

@@ -18,12 +18,20 @@ type Proof = {
   hash?: string;
   address?: string;
 };
-export type Replay = { ref: string; amount: number; vendor: string };
+export type Replay = {
+  ref: string;
+  amount: number;
+  vendor: string;
+  payout: number;
+  disputed: boolean;
+};
 export type Settlement = {
   ref: string;
   hash: string;
   block: number;
   address: string;
+  refund: number;
+  disputed: boolean;
   payout: number;
   deadline: number;
 };

@@ -15,10 +15,14 @@ export default function Feed() {
   const url = "/api/alerts?city=" + encodeURIComponent(city);
   useEffect(() => {
     const controller = new AbortController();
+    let timer: ReturnType<typeof setTimeout>;
     async function load() {
       try {
         const res = await fetch(url, {
-          signal: controller.signal,
+          signal: AbortSignal.any([
+            controller.signal,
+            AbortSignal.timeout(9000),
+          ]),
           cache: "no-store",
         });
         if (!res.ok) throw Error();
@@ -32,12 +36,13 @@ export default function Feed() {
           I([]);
           M("Disconnected. Retrying…");
         }
+      } finally {
+        if (!controller.signal.aborted) timer = setTimeout(load, 10000);
       }
     }
     void load();
-    const timer = setInterval(load, 10000);
     return () => {
-      clearInterval(timer);
+      clearTimeout(timer);
       controller.abort();
     };
   }, [url]);

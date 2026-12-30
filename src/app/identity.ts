@@ -31,10 +31,12 @@ export function digest(value: string) {
 export async function key() {
   return digest((await cookies()).get("voyara")?.value || "");
 }
-export async function account() {
+export async function account(passive = false) {
   if (!(await cookies()).get("voyara")?.value) return undefined;
   const result = await db.query(
-    `UPDATE "Session" s SET seen=now() FROM "User" u
+    passive
+      ? `SELECT u.id,u.email,u.role,u.name,u.saved,u.zone,u."accessZone",u.duty,s.handle FROM "Session" s JOIN "User" u ON u.id=s."userId" WHERE s.digest=$1 AND u.status='ACTIVE' AND expires>now() AND seen>now()-CASE WHEN role='ADMIN' THEN interval '15 minutes' ELSE interval '1 hour' END`
+      : `UPDATE "Session" s SET seen=now() FROM "User" u
  WHERE s.digest=$1 AND u.id=s."userId" AND u.status='ACTIVE' AND expires>now()
  AND seen>now()-CASE WHEN role='ADMIN' THEN interval '15 minutes' ELSE interval '1 hour' END
  RETURNING u.id,u.email,u.role,u.name,u.saved,u.zone,u."accessZone",u.duty,s.handle`,

@@ -1,3 +1,4 @@
+import Photo from "./planner-photo";
 import { db } from "./identity";
 import Plan from "./planner-editor";
 import { Assistant } from "./planner-language";
@@ -79,6 +80,7 @@ export default async function Planner({ owner }: { owner: string }) {
           </p>
         </details>
       ))}
+      <Photo />
       <Assistant />
     </section>
   );
