@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { recent, sourceHost, freshFor } from "./advisory";
 import { places } from "./places";
 type Activity = { activity: string; day: string; time: string; cost: number };
 type Journey = {
@@ -31,13 +32,23 @@ export default function Plan({
     [notice, N] = useState(""),
     [elapsed, E] = useState<number | null>(null);
   useEffect(() => {
-    const timer = setInterval(() => E(Date.now()), 30000);
-    return () => clearInterval(timer);
+    const start = performance.now();
+    const tick = () =>
+      E(performance.now() - start < freshFor ? Date.now() : Infinity);
+    const timer = setInterval(tick, 30000);
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", tick);
+    };
   }, []);
   const tip = places.find((p) => p[0] === trip.destination);
   const current = reports.filter(
-    (r) => elapsed === null || elapsed - Date.parse(r.reported) < 86400000,
+    (r) =>
+      sourceHost(r.source) &&
+      (elapsed === null || recent(Date.parse(r.reported), elapsed)),
   );
+  const domains = new Set(current.map((r) => sourceHost(r.source))).size;
   function update(rows: Activity[]) {
     set(rows);
     N("Unsaved changes");
@@ -53,8 +64,15 @@ export default function Plan({
       <strong>Local advisory brief</strong>
       {!current.length && (
         <p>
-          Current conditions unknown. No matching reports from the last 24
-          hours.
+          Current conditions unknown. Refresh the page to check for recent
+          reports.
+        </p>
+      )}
+      {current.length > 0 && (
+        <p role="status">
+          {current.filter((r) => r.critical).length} critical · {domains} source{" "}
+          {domains === 1 ? "domain" : "domains"} ·{" "}
+          {Array.from(new Set(current.map((r) => r.sector))).join(", ")}
         </p>
       )}
       {current.map((r, i) => (
@@ -62,12 +80,13 @@ export default function Plan({
           {r.critical && <strong>Critical · </strong>}
           {r.category} · {r.sector} · {r.headline}{" "}
           <a target="_blank" rel="noreferrer" href={r.source}>
-            Source · {r.reported.slice(0, 16)} UTC
+            {sourceHost(r.source)} · {r.reported.slice(0, 16)} UTC
           </a>
         </p>
       ))}
       <p>
-        Recent reports cover the destination today.{" "}
+        This brief covers up to six reviewed reports from the previous 24 hours.
+        Coverage may be incomplete.{" "}
         <a href="?section=Safety">Refresh in Safety</a>
       </p>
       <form

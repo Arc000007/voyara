@@ -1,3 +1,4 @@
+import { checkPass } from "./check-pass.mjs";
 import { accessToken } from "../access-token.mjs";
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -189,6 +190,21 @@ try {
     );
     assert.equal(receipt.meta.err, null);
     if (pass) {
+      const read = async (address) => {
+        const account = await info(address);
+        assert.ok(account);
+        return {
+          exists: true,
+          programAddress: account.owner,
+          data: Buffer.from(account.data[0], "base64"),
+        };
+      };
+      checkPass(
+        pass.mint,
+        peer.address,
+        await read(pass.mint),
+        await read(pass.token),
+      );
       const balance = await rpc("getTokenAccountBalance", pass.token, {
         commitment: "confirmed",
       });

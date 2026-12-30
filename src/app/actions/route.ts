@@ -91,6 +91,7 @@ export async function POST(req: Request) {
     }
     if (
       [
+        "delivered",
         "dispatch",
         "acknowledge",
         "escalate",
@@ -102,9 +103,15 @@ export async function POST(req: Request) {
       let result;
       if (action === "dispatch" && admin) {
         result = await db.query(
-          `UPDATE "Incident" i SET operator=u.id,acknowledged=NULL FROM "User" u WHERE i.id=$1 AND i.resolved IS NULL AND u.id::text=$2 AND u.status='ACTIVE' AND u.duty='OPERATOR' AND u.id<>i.owner AND i.operator IS DISTINCT FROM u.id`,
+          `UPDATE "Incident" i SET operator=u.id,delivered=NULL,acknowledged=NULL FROM "User" u WHERE i.id=$1 AND i.resolved IS NULL AND u.id::text=$2 AND u.status='ACTIVE' AND u.duty='OPERATOR' AND u.id<>i.owner AND i.operator IS DISTINCT FROM u.id`,
           [id, field("operator")],
         );
+      } else if (action === "delivered" && user.duty === "OPERATOR") {
+        const result = await db.query(
+          `UPDATE "Incident" SET delivered=coalesce(delivered,now()) WHERE id=$1 AND operator=$2 AND resolved IS NULL AND EXISTS(SELECT 1 FROM "User" WHERE id=$2 AND status='ACTIVE' AND duty='OPERATOR')`,
+          [id, owner],
+        );
+        return result.rowCount ? new Response(null, { status: 204 }) : denied();
       } else if (action === "clearLocation" && !admin) {
         result = await db.query(
           'UPDATE "Incident" SET location=NULL WHERE id=$1 AND owner=$2',
@@ -121,12 +128,63 @@ export async function POST(req: Request) {
       ) {
         const ack = action === "acknowledge";
         result = await db.query(
-          `UPDATE "Incident" SET ${ack ? "acknowledged=now()" : "resolved=now(),location=NULL"} WHERE id=$1 AND operator=$2 AND resolved IS NULL AND acknowledged IS ${ack ? "" : "NOT"} NULL AND EXISTS(SELECT 1 FROM "User" WHERE id=$2 AND duty='OPERATOR' AND status='ACTIVE')`,
+          `UPDATE "Incident" SET ${ack ? "delivered=coalesce(delivered,now()),acknowledged=now()" : "resolved=now(),location=NULL"} WHERE id=$1 AND operator=$2 AND resolved IS NULL AND acknowledged IS ${ack ? "" : "NOT"} NULL AND EXISTS(SELECT 1 FROM "User" WHERE id=$2 AND duty='OPERATOR' AND status='ACTIVE')`,
           [id, owner],
         );
       }
       if (!result?.rowCount) return denied();
       return back("Report updated.");
+    }
+    if (action === "removeMonth" || action === "addMonth") {
+      if (!admin) return denied();
+      if (action === "removeMonth") {
+        if (
+          !id ||
+          !(await db.query('DELETE FROM "CrimeMonth" WHERE id=$1', [id]))
+            .rowCount
+        )
+          return invalid();
+        return back("Historical counts withdrawn.");
+      }
+      const city = field("city"),
+        period = field("period"),
+        source = field("source"),
+        license = field("license");
+      if (
+        field("reviewed") !== "yes" ||
+        !Object.hasOwn(cities, city) ||
+        !/^\d{4}-(0[1-9]|1[0-2])$/.test(period) ||
+        period >= new Date().toISOString().slice(0, 7)
+      )
+        return invalid();
+      for (const link of [source, license]) {
+        if (link.length > 600 || !URL.canParse(link)) return invalid();
+        const u = new URL(link);
+        if (
+          u.protocol !== "https:" ||
+          u.username ||
+          u.password ||
+          u.search ||
+          u.hash
+        )
+          return invalid();
+      }
+      const values = sectors.map((s) => field(s));
+      if (
+        !values.some(Boolean) ||
+        values.some((v) => v && (!/^\d{1,7}$/.test(v) || Number(v) > 1000000))
+      )
+        return invalid();
+      const counts = values.map((v) => (v ? Number(v) : null));
+      const saved = await db.query(
+        `INSERT INTO "CrimeMonth"(city,period,source,license,counts) VALUES ($1,$2,$3,$4,$5::jsonb) ON CONFLICT DO NOTHING`,
+        [city, period, source, license, JSON.stringify(counts)],
+      );
+      return back(
+        saved.rowCount
+          ? "Historical counts published."
+          : "Month already recorded. Withdraw the old entry before replacing it.",
+      );
     }
     if (action === "publishAdvisory" || action === "withdrawAdvisory") {
       if (!admin) return denied();
@@ -158,6 +216,7 @@ export async function POST(req: Request) {
         source.length > 1000 ||
         !URL.canParse(source) ||
         !Number.isFinite(reported) ||
+        new Date(reported).toISOString().slice(0, 16) !== field("reported") ||
         reported > Date.now() ||
         reported < Date.now() - 30 * 86400000
       )
@@ -170,8 +229,11 @@ export async function POST(req: Request) {
         field("reviewed") !== "yes"
       )
         return invalid();
-      await db.query(
-        'INSERT INTO "Advisory"(city,sector,category,headline,source,critical,reported,author) VALUES($1,$2,$3,$4,$5,$6,$7,$8)',
+      url.hash = "";
+      for (const key of [...url.searchParams.keys()])
+        if (/^utm_/i.test(key)) url.searchParams.delete(key);
+      const publication = await db.query(
+        'INSERT INTO "Advisory"(city,sector,category,headline,source,critical,reported,author) VALUES($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT(city,source,headline) DO NOTHING',
         [
           city,
           sector,
@@ -183,7 +245,11 @@ export async function POST(req: Request) {
           owner,
         ],
       );
-      return back("Report published.");
+      return back(
+        publication.rowCount
+          ? "Report published."
+          : "This report is already recorded.",
+      );
     }
     if (action === "profile") {
       const zone = field("zone") || user.zone;

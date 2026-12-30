@@ -29,7 +29,7 @@
   max-width: 540px;
   margin: 20px auto;
 }
-.sectors div {
+.sectors button {
   padding: 12px 3px;
   text-align: center;
   border-radius: 16px;
@@ -50,4 +50,21 @@
 .sectors [data-level="3"] {
   background: #983718;
   color: white;
+}
+
+.sectors button[aria-pressed="true"] {
+  outline: 3px solid var(--accent);
+  outline-offset: 1px;
+}
+.advisory-suggestion {
+  grid-column: 1/-1;
+  background: var(--bg);
+  padding: 16px;
+  border-radius: 16px;
+}
+.history-grid > div {
+  padding: 14px;
+  text-align: center;
+  border-radius: 16px;
+  background: var(--bg);
 }

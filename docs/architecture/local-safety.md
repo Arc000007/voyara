@@ -7,3 +7,17 @@ Travellers select Pune, Paris or Kyoto. Optional GPS suggests a centre within 15
 The nine-sector schematic counts crime reports by administrator-assigned sector. Counts are not verified incident totals or probabilities. Colour saturates at three and labels retain the count. The period applies to the whole view. Topic filtering affects only the article list, so current critical flags remain visible. Reports older than 24 hours are historical. After five minutes refresh the snapshot. Missing data means unknown coverage.
 
 The [dashboard checks](../../scripts/dashboard-test.mjs) exercise disposable synthetic reports, access denial, rejected source schemes, publication, filtering, counting, withdrawal and stale states. No live data is bundled. Pune workbook provenance, permitted use, external feeds and general reverse geocoding remain open under #40 and #41.
+
+## Review and freshness checks
+
+An English keyword scan proposes topics and flags a small set of urgency expressions for the administrator. Negation, drill and withdrawal cues suppress the urgency suggestion. A reviewer must check the original HTTPS source and context. Applying a cue never publishes automatically. Changing the form resets the review checkbox. The displayed domain identifies the source but does not authenticate it.
+
+Changing the proposed city clears the previous view until confirmation. Choosing a grid sector narrows source articles. Critical notices remain city-wide even when filters hide matching articles. The page shows source domain coverage and separate reporting and publication times. Critical extraction stops after five minutes without refresh. Planner citations use the same time limit and link to reviewed sources.
+
+The [planner and advisory checks](../../scripts/planner-check.mjs) use synthetic headlines to exercise suggested classification, review reset, lifted warning suppression, filtering and city isolation.
+
+## Historical counts
+
+After migration 0022, an administrator can enter nine sector counts for a completed calendar month in Safety. Record public HTTPS dataset and licence links without credentials, query strings or fragments. Confirm the reuse rights and sector mapping separately. Voyara checks the form and does not verify that a licence grants publication rights. Enter zero only for a measured zero and leave withheld cells empty. No event-level worksheet, coordinates or names are required.
+
+The historical grid appears after confirmation of the matching city. Its scale is relative to the selected month. Historical records never enter current alerts, advisory search or live report counts. A second submission for the same city and month is rejected. Admins may withdraw and replace an entry. No Pune workbook has been imported.

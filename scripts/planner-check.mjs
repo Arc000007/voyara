@@ -21,11 +21,57 @@ export async function checkPlanner({
       `INSERT INTO "Advisory"(author,city,sector,category,headline,source,critical,reported) VALUES($1,'Paris','Centre','Transport','Planner test evidence','https://example.test/planner',true,now()),($1,'Paris','NW','Crime','Expired evidence','https://example.test/expired',true,now()-interval '25 hours'),($1,'Pune','NW','Health','Other city evidence','https://example.test/other',true,now())`,
       [ids[1]],
     );
+    await a.goto(origin + "/admin/dashboard?section=Safety");
+    await a.getByText("Publish a report", { exact: true }).click();
+    const review = a
+      .locator(".safety-brief details form")
+      .filter({ has: a.locator("[name=headline]") });
+    await review.locator("[name=headline]").fill("Flash flood warning");
+    await check(review, "Urgency cue");
+    await click(review, "Apply review cues");
+    assert.equal(
+      await review.locator("[name=category]").inputValue(),
+      "Weather",
+    );
+    assert.equal(await review.locator("[name=critical]").isChecked(), true);
+    await review.locator("[name=reviewed]").check();
+    await review.locator("[name=headline]").fill("Flash flood warning lifted");
+    assert.equal(await review.locator("[name=critical]").isChecked(), false);
+    assert.equal(await review.locator("[name=reviewed]").isChecked(), false);
+    await check(review, "No automatic priority");
+    await travel("Safety");
+    await p.locator(".brief-tools select").first().selectOption("Paris");
+    await click(p, "Confirm city");
+    await check(p, "Critical · Planner test evidence");
+    await p.locator(".sectors button").first().click();
+    await check(p, "No matching reports");
+    await check(p, "Critical · Planner test evidence");
+    await click(p, "Clear sector · NW");
+    await check(p, "Published in Voyara");
+    const brief = async (question) => {
+      const response = await p.request.post(origin + "/api/intelligence", {
+        headers: { origin },
+        data: { question, provider: "gemini" },
+      });
+      assert.equal(response.status(), 200);
+      const data = await response.json();
+      assert.equal(data.mode, "Local safety");
+      assert.equal(data.chat, undefined);
+      return data;
+    };
+    const advisory = await brief("Is Paris safe?");
+    assert.equal(advisory.sources.length, 1);
+    assert.equal(advisory.sources[0].url, "https://example.test/planner");
+    assert.match(advisory.text, /Planner test evidence/);
+    assert.equal((await brief("Crime alerts for Kyoto")).sources.length, 0);
+    assert.equal((await brief("Safety in Paris and Pune")).sources.length, 0);
+    assert.equal((await brief("SOS")).action.url, "?section=Help");
     await travel("Planner");
     const card = p
       .locator(".planner article")
       .filter({ hasText: "2033-04-01" });
     await check(card, "Planner test evidence");
+    await check(card, "1 critical · 1 source domain · Centre");
     assert.equal(
       await card.getByText(/Expired evidence|Other city evidence/).count(),
       0,
@@ -77,6 +123,20 @@ export async function checkPlanner({
       await p.getByLabel("Transcript", { exact: true }).inputValue(),
       "",
     );
+    await p.getByLabel("Translate into").selectOption("4");
+    await p
+      .getByRole("combobox", { name: "Phrase", exact: true })
+      .selectOption({ label: "I lost my passport." });
+    await check(p, "माझा पासपोर्ट हरवला आहे.");
+    await p.getByLabel("Speak or type in").selectOption("4");
+    await p.getByLabel("Translate into").selectOption("0");
+    await p.getByLabel("Transcript", { exact: true }).fill("मला मदत हवी आहे.");
+    await p
+      .locator('p[lang="en-US"]')
+      .filter({ hasText: "I need help." })
+      .waitFor();
+    await p.getByLabel("Speak or type in").selectOption("0");
+    await p.getByLabel("Translate into").selectOption("1");
     const consent = p.getByLabel("Allow one on-device microphone session");
     const start = p.getByRole("button", { name: "Start microphone" });
     await p.evaluate(() => {

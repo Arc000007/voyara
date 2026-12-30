@@ -315,7 +315,7 @@ export default function Assistant({ admin }: { admin: boolean }) {
                 <details>
                   <summary>Sources ({answer.sources.length})</summary>
                   {answer.sources.map((s, k) => (
-                    <div key={s.url}>
+                    <div key={s.url + k}>
                       <a href={s.url} target="_blank" rel="noopener noreferrer">
                         [{k + 1}] {s.title} ↗
                       </a>

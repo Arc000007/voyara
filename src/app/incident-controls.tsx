@@ -1,6 +1,28 @@
 "use client";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
+export function Delivery({ id }: { id: string }) {
+  useEffect(() => {
+    let cancelled = false,
+      timer: ReturnType<typeof setTimeout>;
+    async function record() {
+      try {
+        const response = await fetch("/actions", {
+          method: "POST",
+          body: new URLSearchParams({ id, action: "delivered" }),
+        });
+        if (response.status === 204 || response.status === 403) return;
+      } catch {}
+      if (!cancelled) timer = setTimeout(record, 10000);
+    }
+    void record();
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [id]);
+  return null;
+}
 export function Updates() {
   const router = useRouter();
   useEffect(() => {

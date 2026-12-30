@@ -279,6 +279,15 @@ try {
     const metadata = origin + "/api/metadata?hotel=" + propertyId;
     const published = await p.request.get(metadata);
     assert.match(published.headers()["x-content-cid"], /^bafkrei/);
+    const path = published.headers()["x-ipfs-path"];
+    assert.equal(path, "/ipfs/" + published.headers()["x-content-cid"]);
+    const raw = await p.request.get(origin + path);
+    assert.equal(raw.status(), 200);
+    assert.deepEqual(await raw.body(), await published.body());
+    assert.equal(
+      (await p.request.get(origin + "/ipfs/malformed")).status(),
+      400,
+    );
     const pinned = metadata + "&cid=" + published.headers()["x-content-cid"];
     assert.equal((await p.request.get(pinned)).status(), 200);
     assert.equal(
@@ -372,6 +381,7 @@ try {
     await fill(a, "reason", "Review required");
     await click(a, "Suspend vendor");
     await check(a, "Suspended · Kyoto");
+    assert.equal((await p.request.get(origin + path)).status(), 410);
     assert.equal((await p.request.get(pinned)).status(), 410);
 
     assert.equal((await splitReplay()).status(), 403);
@@ -430,6 +440,57 @@ try {
   console.log(
     "Local e-FIR privacy, handoff, terminal state and on-chain mismatch checks passed",
   );
+  const history = {
+    action: "addMonth",
+    section: "Safety",
+    period: "2020-03",
+    city: "Pune",
+    source: "https://example.test/statistics",
+    license: "https://example.test/license",
+    NW: "0",
+    E: "34",
+    reviewed: "yes",
+  };
+  assert.equal((await post(p, history)).status(), 403);
+  for (const bad of [
+    { period: "3000-01" },
+    { source: "javascript:alert(1)" },
+    { reviewed: "" },
+    { E: "-1" },
+    { NW: "", E: "" },
+  ]) {
+    assert.match(
+      (await post(a, { ...history, ...bad })).headers().location,
+      /Please/,
+    );
+  }
+  assert.match((await post(a, history)).headers().location, /published/);
+  assert.match((await post(a, history)).headers().location, /already/);
+  await travel("Safety");
+  await click(p, "Confirm city");
+  await check(p, "2 of 9 sectors covered");
+  assert.deepEqual(await p.locator(".history-grid strong").allTextContents(), [
+    "0",
+    "—",
+    "—",
+    "—",
+    "—",
+    "34",
+    "—",
+    "—",
+    "—",
+  ]);
+  assert.equal(await p.locator(".urgent").count(), 0);
+  await p.locator(".brief-tools select").first().selectOption("Kyoto");
+  await click(p, "Confirm city");
+  assert.equal(await p.locator(".history-grid").count(), 0);
+  await admin("Safety");
+  await click(a, "Confirm city");
+  await click(a, "Withdraw 2020-03 counts");
+  await check(a, "Historical counts withdrawn");
+  console.log(
+    "Historical sector counts, consent, isolation, duplicate and withdrawal checks passed",
+  );
   const report = {
     action: "publishAdvisory",
     section: "Safety",
@@ -449,6 +510,20 @@ try {
     /Please/,
   );
   assert.match((await post(a, report)).headers().location, /published/);
+  assert.match(
+    (
+      await post(a, {
+        ...report,
+        source: report.source + "?utm_source=example#story",
+      })
+    ).headers().location,
+    /already/,
+  );
+  assert.match(
+    (await post(a, { ...report, reported: "2026-02-30T12:00" })).headers()
+      .location,
+    /Please/,
+  );
   await post(a, {
     ...report,
     headline: "Older notice",
@@ -568,6 +643,20 @@ try {
   assert.equal((await transition(operator, "resolve")).status(), 403);
   await operator.goto(origin + "/dashboard?section=Help");
   await check(operator, "18.50000,73.90000");
+  await p.waitForFunction(async () =>
+    (await (await fetch("/api/alerts")).json()).some((e) =>
+      e.title.includes("Delivered to local desk"),
+    ),
+  );
+  assert.equal((await transition(other, "delivered")).status(), 403);
+  const delivery = (
+    await pg.query(
+      'SELECT delivered,acknowledged FROM "Incident" WHERE id=$1',
+      [incident],
+    )
+  ).rows[0];
+  assert.ok(delivery.delivered);
+  assert.equal(delivery.acknowledged, null);
   await click(operator, "Acknowledge");
   await check(operator, "Operator acknowledged");
   await travel("Help");
@@ -636,6 +725,17 @@ try {
       ids.at(-1),
     ]);
     await verifier.goto(origin + "/dashboard?section=Verify");
+    let sent = 0;
+    verifier.on("request", (r) => {
+      if (r.url() === origin + "/api/verify") sent++;
+    });
+    await verifier
+      .getByLabel("Single-use code")
+      .fill("https://example.test/unsupported");
+    await verifier.getByRole("button", { name: "Check visit" }).click();
+    await check(verifier, "Unsupported code");
+    assert.equal(sent, 0);
+    assert.equal(await verifier.getByLabel("Single-use code").inputValue(), "");
     await verifier.evaluate(async (png) => {
       const img = new Image();
       img.src = "data:image/png;base64," + png;

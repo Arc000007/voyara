@@ -182,7 +182,7 @@ export default function Landing({
           </div>
         </div>
       </header>
-      <main id="content">
+      <main id="content" tabIndex={-1}>
         <section className="showcase">
           <Threads />
           <div className="v-stack hero-grid">
@@ -330,9 +330,40 @@ export default function Landing({
           </section>
         </div>
         <Privacy />
+        <section
+          className="public-guide v-stack"
+          aria-label="Voyara information"
+        >
+          <div id="about">
+            <h2>About Voyara</h2>
+            <p>
+              Plan a stay, organise your itinerary and keep travel contacts
+              together. This local edition uses practice credentials and
+              simulated payments.
+            </p>
+            <a href="/discover">
+              Discover stays <ArrowUpRight aria-hidden="true" size={16} />
+            </a>
+          </div>
+          <div id="contact">
+            <h2>Contact support</h2>
+            <p>
+              {role === "ADMIN"
+                ? "Review traveller questions in your support queue."
+                : "Use Support in your dashboard to ask about an account or booking."}{" "}
+              Support requests do not contact emergency services.
+            </p>
+            <a href={role ? home + "?section=Support" : "/login"}>
+              {role ? "Open support" : "Sign in for support"}{" "}
+              <ArrowUpRight aria-hidden="true" size={16} />
+            </a>
+          </div>
+        </section>
       </main>
       <footer className="v-stack">
         <span>Voyara · © Archit Bagad</span>
+        <a href="#about">About</a>
+        <a href="#contact">Contact</a>
         <a href="/admin/login">Administrator sign in</a>
         <a href="#top">Back to top ↑</a>
       </footer>

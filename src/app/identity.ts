@@ -3,10 +3,16 @@ import * as oidc from "openid-client";
 import { Pool } from "pg";
 import { cookies } from "next/headers";
 import { createHash } from "node:crypto";
-export const origin = "http://127.0.0.1:3000";
+import { serviceOrigins } from "./origins";
+const { origin, issuer, secure } = serviceOrigins(
+  process.env.VOYARA_ORIGIN,
+  process.env.VOYARA_IDENTITY_ORIGIN,
+);
+export { origin };
 export const callback = origin + "/auth/callback";
 export const localCookie = {
   httpOnly: true,
+  secure,
   sameSite: "lax",
   path: "/",
 } as const;
@@ -16,13 +22,11 @@ export const db = new Pool({
 });
 export function config(admin: boolean) {
   return oidc.discovery(
-    new URL(
-      "http://127.0.0.1:8080/realms/" + (admin ? "voyara-admin" : "voyara"),
-    ),
+    new URL(issuer + "/realms/" + (admin ? "voyara-admin" : "voyara")),
     "voyara-web",
     { token_endpoint_auth_method: "none" },
     oidc.None(),
-    { execute: [oidc.allowInsecureRequests] },
+    { execute: secure ? [] : [oidc.allowInsecureRequests] },
   );
 }
 export function digest(value: string) {

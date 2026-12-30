@@ -1,3 +1,4 @@
+import { checkPass } from "./check-pass.mjs";
 import { accessToken } from "../access-token.mjs";
 import { instruction } from "./instruction.mjs";
 import assert from "node:assert/strict";
@@ -141,8 +142,12 @@ for (const name of ["temporary_access_nft", "emergency_alert", "efir"]) {
       expected,
     );
     if (pass) {
-      assert(svm.getAccount(pass.mint));
-      assert(svm.getAccount(pass.token));
+      checkPass(
+        pass.mint,
+        peer.address,
+        svm.getAccount(pass.mint),
+        svm.getAccount(pass.token),
+      );
       receipt.mint = pass.mint;
       receipt.token = pass.token;
     }

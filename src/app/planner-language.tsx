@@ -6,24 +6,61 @@ const phrases = [
     "स्टेशन कहाँ है?",
     "Où est la gare ?",
     "駅はどこですか？",
+    "स्टेशन कुठे आहे?",
   ],
-  ["I need help.", "मुझे मदद चाहिए।", "J’ai besoin d’aide.", "助けてください。"],
+  [
+    "I need help.",
+    "मुझे मदद चाहिए।",
+    "J’ai besoin d’aide.",
+    "助けてください。",
+    "मला मदत हवी आहे.",
+  ],
   [
     "Please call my hotel.",
     "कृपया मेरे होटल में फ़ोन करें।",
     "Veuillez appeler mon hôtel.",
     "ホテルに電話してください。",
+    "कृपया माझ्या हॉटेलला फोन करा.",
   ],
   [
     "I lost my bag.",
     "मेरा बैग खो गया है।",
     "J’ai perdu mon sac.",
     "かばんをなくしました。",
+    "माझी बॅग हरवली आहे.",
   ],
-  ["Thank you.", "धन्यवाद।", "Merci.", "ありがとうございます。"],
+  ["Thank you.", "धन्यवाद।", "Merci.", "ありがとうございます。", "धन्यवाद."],
+  [
+    "I lost my passport.",
+    "मेरा पासपोर्ट खो गया है।",
+    "J’ai perdu mon passeport.",
+    "パスポートをなくしました。",
+    "माझा पासपोर्ट हरवला आहे.",
+  ],
+  [
+    "Where is the police station?",
+    "पुलिस स्टेशन कहाँ है?",
+    "Où est le commissariat ?",
+    "警察署はどこですか？",
+    "पोलीस ठाणे कुठे आहे?",
+  ],
+  [
+    "Please call an ambulance.",
+    "कृपया एम्बुलेंस बुलाइए।",
+    "Appelez une ambulance, s’il vous plaît.",
+    "救急車を呼んでください。",
+    "कृपया रुग्णवाहिका बोलवा.",
+  ],
+  [
+    "I need an interpreter.",
+    "मुझे दुभाषिए की ज़रूरत है।",
+    "J’ai besoin d’un interprète.",
+    "通訳が必要です。",
+    "मला दुभाषा हवा आहे.",
+  ],
 ];
-const languages = ["English", "हिन्दी", "Français", "日本語"];
-const codes = ["en-US", "hi-IN", "fr-FR", "ja-JP"];
+const languages = ["English", "हिन्दी", "Français", "日本語", "मराठी"];
+const codes = ["en-US", "hi-IN", "fr-FR", "ja-JP", "mr-IN"];
 type LocalRecognizer = {
   processLocally: boolean;
   lang: string;
@@ -106,7 +143,8 @@ export function Assistant() {
       <p>
         Choose a phrase or dictate one using a supported on-device language
         pack. This panel keeps the transcript in memory until you clear it or
-        leave. No recordings are saved.
+        leave. No recordings are saved. Translating a request does not place a
+        call.
       </p>
       <div className="plan-row">
         <label>
@@ -160,7 +198,7 @@ export function Assistant() {
           onChange={(e) => S(e.target.value)}
         />
       </label>
-      <p role="status">
+      <p role="status" lang={translation ? codes[to] : undefined}>
         {text &&
           (translation ?? "Phrase unavailable. Choose a listed expression.")}
       </p>
