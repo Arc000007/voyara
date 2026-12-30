@@ -44,7 +44,17 @@ export default function ReplayStay({ id }: { id: string }) {
       {receipt && (
         <div style={{ overflowWrap: "anywhere" }}>
           <p>Verified local payout · {receipt.payout} test wei</p>
-          <p>Funded → Confirmed → Checked in → Released</p>
+          <p>
+            {receipt.disputed
+              ? "Dispute resolved · Guest refund " +
+                receipt.refund +
+                " test wei"
+              : "Funded → Confirmed → Checked in → Released"}
+          </p>
+          <p>
+            Contract deadline ·{" "}
+            {new Date(receipt.deadline * 1000).toISOString()}
+          </p>
           <p>Reference · {receipt.ref}</p>
           <p>Contract · {receipt.address}</p>
           <p>

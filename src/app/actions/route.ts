@@ -318,6 +318,18 @@ export async function POST(req: Request) {
           await client.query("ROLLBACK");
           return back("Record already changed. Refresh and try again.");
         }
+        if (
+          action === "suspend" ||
+          requesting ||
+          (action === "assign" && duty !== "VENDOR")
+        ) {
+          await client.query(
+            `UPDATE "Vendor" SET state='Suspended', verified=NULL,
+history=history||jsonb_build_array(jsonb_build_object('actor',$2::uuid,'at',now(),'decision','Suspended','reason','Vendor access removed'))
+WHERE owner=$1 AND state='Verified'`,
+            [targetId, user.id],
+          );
+        }
         if (action !== "reply" && action !== "activate")
           await client.query('DELETE FROM "Session" WHERE "userId"=$1', [
             targetId,
