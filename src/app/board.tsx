@@ -1,3 +1,4 @@
+import Vendors from "./vendors";
 import Complaints from "./complaints";
 import Incidents from "./incidents";
 import Safety from "./safety";
@@ -57,6 +58,7 @@ const tabs = {
   Zones: ShieldCheck,
   Safety: ShieldCheck,
   Help: ShieldCheck,
+  Vendors: Hotel,
   Complaints: BookOpenCheck,
   Passport: ShieldCheck,
   Overview: House,
@@ -114,6 +116,7 @@ export async function Board({
         "Intelligence",
         "Safety",
         "Help",
+        "Vendors",
         "Complaints",
         "Hotels",
         "Bookings",
@@ -127,6 +130,7 @@ export async function Board({
         "Intelligence",
         "Safety",
         "Help",
+        "Vendors",
         "Complaints",
         "Passport",
         "Nearby",
@@ -314,6 +318,14 @@ export async function Board({
             />
           )}
         {tab === "Complaints" && <Complaints owner={user.id} admin={admin} />}
+        {tab === "Vendors" && (
+          <Vendors
+            admin={admin}
+            owner={user.id}
+            eligible={user.duty === "VENDOR"}
+            q={params.q ?? ""}
+          />
+        )}
         {tab === "Help" && (
           <Incidents
             admin={admin}
@@ -754,6 +766,7 @@ export async function Board({
                     {user.duty &&
                       user.duty !== "VERIFIER" &&
                       user.duty !== "ISSUER" &&
+                      user.duty !== "VENDOR" &&
                       user.duty !== "OFFICER" &&
                       user.duty !== "OPERATOR" &&
                       user.duty !== "AUDITOR" && (

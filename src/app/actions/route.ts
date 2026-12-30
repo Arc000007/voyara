@@ -1,3 +1,4 @@
+import { vendorAction } from "../vendor";
 import { complaint } from "../complaint";
 import { cities, sectors, categories } from "../cities";
 import { accessZones, duties, zones } from "../access";
@@ -28,6 +29,10 @@ export async function POST(req: Request) {
     return invalid();
   const owner = user.id;
   try {
+    if (action.startsWith("vendor"))
+      return (await vendorAction(owner, admin, field))
+        ? back("Vendor record updated.")
+        : denied();
     if (action.startsWith("case")) {
       const message = await complaint(user, field);
       return message ? back(message) : denied();
@@ -241,6 +246,7 @@ export async function POST(req: Request) {
           }
           if (!requesting) {
             for (const table of [
+              "Vendor",
               "Complaint",
               "Incident",
               "Trip",
