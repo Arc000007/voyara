@@ -1,0 +1,34 @@
+# Local release evidence after PR 74
+
+Scope: synthetic accounts and reservations in a disposable PostgreSQL cluster, Chrome, private Anvil chain 31337 and LiteSVM. No live credentials, agency delivery, supplier booking or financial settlement. The release gate stays closed until the remaining checks are reviewed.
+
+| Group | Exercised in this revision | Remaining release evidence |
+|---|---|---|
+| V02 | Camera frame from a synthetic stream, image upload, single-use challenge, expiry and replay denial | Approved examples and validation rules for both legacy QR shapes, physical cameras. Unknown codes fail closed. |
+| V03 | Completed-stay reconciliation, disputed 60/40 settlement, deadlines and refund branches on Anvil | Production wallet authorization and durable chain reconciliation are outside this local simulation. |
+| V04 | Queued incidents, escalation, acknowledgement, private images and location removal | External responder authorization and independently confirmed delivery. |
+| V06 | EVM pass lifecycle and separate local SPL mint | Combined Anchor and Token Program run on the target validator. |
+| V08 | Photo, local quote, reservation concurrency and immutable original terms | Verified external payee binding. |
+| V09 | Withdrawal, stale offer rejection, purchase, resale, ownership, expiry and inventory | [Exchange details](../architecture/market.md). Credits are synthetic. |
+| V13 | Vendor review, enforcement on suspension and denial of suspended escrow replays | Identity-provider and settlement-wallet linkage. |
+| V14 | Access denial, evidence expiry, balanced final decision and replay against a reviewed booking | Real settlement remains disabled. |
+| V15 | Public metadata CID, missing object and stale CID rejection, private images | No public gateway or pinning configured. |
+| V16 | Test wallet, pool positions, stale offers, fees, resale, volume and pool ranking | Hypothetical annualized fees are not earned yield. |
+| V17 | Sector counts, time bands, colour legend and no-data handling | Required permission and provenance for the Pune workbook remain unknown. |
+| V18 | Confirmed city selection, topic classification, critical flags, source links, expiry | City proximity is limited to three centres. No live news provider. |
+| V19 | Isolated in-app updates, city selection, retry after failure, deduplicated reads and age limits | Polling only. No operating-system push. |
+| V20 | [Voice controls and fallback](../architecture/assistant-checks.md) | Physical microphone and installed language packs. |
+| V21 | Consent-based local photo quality, itinerary advisory isolation, incident drafts, phrase translation | No semantic photo inference, unrestricted translation or fresh external model evaluation. |
+| V22 | [Navigation, keyboard access and mobile recovery](../architecture/navigation.md) | Screen reader and physical device review. |
+| V23 | Six duty assignments, access boundaries, end-session, suspension, reactivation and erasure | Production identity-provider validation. |
+| V24 | Local stock and directory separation, quote provenance | No authorized supplier mapping, live freshness contract or deduplication feed. |
+| V25 | Readiness checks application tables. All 18 migrations applied. Offline cold copy restored in an isolated drill. | No live monitoring, production upgrade or failover performed. |
+| V26 | Browser, account isolation, offline recovery, chain and concurrency suites | External integrations, performance budgets and complete release matrix remain unverified. |
+
+## Reproduction
+
+Use a clean test environment without developer credentials. [Browser checks](../../scripts/readiness-browser.mjs), [bookings](../../scripts/booking-test.mjs) and [dashboard](../../scripts/dashboard-test.mjs) require the local application and a disposable database. Set TEST_PASSPORT=1 only with the local issuer and wallet fixtures running. The dashboard suite invokes [exchange and evidence checks](../../scripts/workflows-check.mjs) and [planner checks](../../scripts/planner-check.mjs). Run the EVM and SPL suites in chains with npm run test:evm and npm run test:mint.
+
+Run PG_BIN=/absolute/path/to/postgres/bin sh scripts/recovery-drill.sh from a disposable checkout with a clean environment. This creates a new isolated cluster, migrates it, records a marker, makes an offline copy, removes the marker in the original test cluster and restores the copy on loopback. The drill checks the schema and original marker before teardown. It is not a backup of any existing installation.
+
+Run node scripts/check-parity.mjs --release before a release. A local implementation does not satisfy the Verified gate by itself.
