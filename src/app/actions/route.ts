@@ -27,6 +27,71 @@ export async function POST(req: Request) {
     return invalid();
   const owner = user.id;
   try {
+    if (action === "reportIncident") {
+      if (admin) return denied();
+      const kind = field("kind"),
+        note = field("note"),
+        location = field("location");
+      if (
+        !["Panic", "Zone", "Anomaly"].includes(kind) ||
+        note.length > 400 ||
+        (location && !/^-?\d{1,2}\.\d{5},-?\d{1,3}\.\d{5}$/.test(location))
+      )
+        return invalid();
+      if (
+        location &&
+        location.split(",").some((n, i) => Math.abs(Number(n)) > (i ? 180 : 90))
+      )
+        return invalid();
+      const sent = await db.query(
+        'INSERT INTO "Incident"(owner,kind,note,location) VALUES($1,$2,$3,$4) ON CONFLICT DO NOTHING',
+        [owner, kind, note, location || null],
+      );
+      return back(
+        sent.rowCount
+          ? "Queued in Voyara. Awaiting operator."
+          : "An open report already exists.",
+      );
+    }
+    if (
+      [
+        "dispatch",
+        "acknowledge",
+        "escalate",
+        "resolve",
+        "clearLocation",
+      ].includes(action)
+    ) {
+      if (!id) return invalid();
+      let result;
+      if (action === "dispatch" && admin) {
+        result = await db.query(
+          `UPDATE "Incident" i SET operator=u.id,acknowledged=NULL FROM "User" u WHERE i.id=$1 AND i.resolved IS NULL AND u.id::text=$2 AND u.status='ACTIVE' AND u.duty='OPERATOR' AND u.id<>i.owner AND i.operator IS DISTINCT FROM u.id`,
+          [id, field("operator")],
+        );
+      } else if (action === "clearLocation" && !admin) {
+        result = await db.query(
+          'UPDATE "Incident" SET location=NULL WHERE id=$1 AND owner=$2',
+          [id, owner],
+        );
+      } else if (action === "escalate" && !admin) {
+        result = await db.query(
+          'UPDATE "Incident" SET escalated=now() WHERE id=$1 AND owner=$2 AND resolved IS NULL AND escalated IS NULL',
+          [id, owner],
+        );
+      } else if (
+        user.duty === "OPERATOR" &&
+        (action === "acknowledge" || action === "resolve")
+      ) {
+        const ack = action === "acknowledge";
+        result = await db.query(
+          `UPDATE "Incident" SET ${ack ? "acknowledged=now()" : "resolved=now(),location=NULL"} WHERE id=$1 AND operator=$2 AND resolved IS NULL AND acknowledged IS ${ack ? "" : "NOT"} NULL AND EXISTS(SELECT 1 FROM "User" WHERE id=$2 AND duty='OPERATOR' AND status='ACTIVE')`,
+          [id, owner],
+        );
+      }
+      if (!result?.rowCount) return denied();
+      return back("Report updated.");
+    }
     if (action === "publishAdvisory" || action === "withdrawAdvisory") {
       if (!admin) return denied();
       if (action === "withdrawAdvisory") {
@@ -171,6 +236,7 @@ export async function POST(req: Request) {
           }
           if (!requesting) {
             for (const table of [
+              "Incident",
               "Trip",
               "Wallet",
               "Passport",

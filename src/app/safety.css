@@ -1,9 +1,9 @@
-.safety summary {
+.safety-brief summary {
   cursor: pointer;
   color: var(--accent);
   margin-bottom: 20px;
 }
-.board main .safety details form,
+.board main .safety-brief details form,
 .brief-tools {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(185px, 100%), 1fr));
@@ -11,12 +11,12 @@
   gap: 14px;
   margin: 16px 0;
 }
-.safety article {
+.safety-brief article {
   border-top: 1px solid var(--line);
   padding: 18px 0;
   margin-top: 12px;
 }
-.safety .urgent {
+.safety-brief .urgent {
   border-left: 4px solid #e67a23;
   padding: 14px;
   background: var(--bg);
