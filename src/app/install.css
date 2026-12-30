@@ -1,0 +1,25 @@
+.install-notice {
+  background: var(--tint);
+  color: var(--text);
+  font: 600 14px/1.5 var(--font-ui);
+  padding: 12px 20px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+@media (forced-colors: active) {
+  :is(a, button, summary, input, textarea, select):focus-visible {
+    outline: 3px solid Highlight !important;
+  }
+}

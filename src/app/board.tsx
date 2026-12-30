@@ -1,3 +1,7 @@
+import Market from "./market";
+import Disputes from "./disputes";
+import Planner from "./planner";
+import Alerts from "./alerts";
 import Vendors from "./vendors";
 import Complaints from "./complaints";
 import Incidents from "./incidents";
@@ -58,6 +62,10 @@ const tabs = {
   Zones: ShieldCheck,
   Safety: ShieldCheck,
   Help: ShieldCheck,
+  Market: Hotel,
+  Planner: CalendarDays,
+  Disputes: BookOpenCheck,
+  Alerts: MessageCircle,
   Vendors: Hotel,
   Complaints: BookOpenCheck,
   Passport: ShieldCheck,
@@ -116,6 +124,9 @@ export async function Board({
         "Intelligence",
         "Safety",
         "Help",
+        "Alerts",
+        "Disputes",
+        "Market",
         "Vendors",
         "Complaints",
         "Hotels",
@@ -130,6 +141,9 @@ export async function Board({
         "Intelligence",
         "Safety",
         "Help",
+        "Alerts",
+        "Disputes",
+        "Market",
         "Vendors",
         "Complaints",
         "Passport",
@@ -137,6 +151,7 @@ export async function Board({
         "Zones",
         "Stays",
         "Bookings",
+        "Planner",
         "Trips",
         "Saved",
         "Contacts",
@@ -326,6 +341,10 @@ export async function Board({
             q={params.q ?? ""}
           />
         )}
+        {tab === "Alerts" && <Alerts admin={admin} />}
+        {tab === "Market" && <Market owner={user.id} admin={admin} />}
+        {tab === "Planner" && !admin && <Planner owner={user.id} />}
+        {tab === "Disputes" && <Disputes owner={user.id} admin={admin} />}
         {tab === "Help" && (
           <Incidents
             admin={admin}

@@ -1,3 +1,5 @@
+import { workflows } from "./workflows-check.mjs";
+import { checkPlanner } from "./planner-check.mjs";
 import { testWallets } from "./wallet-test.mjs";
 import "dotenv/config";
 import { chromium } from "playwright";
@@ -242,6 +244,7 @@ try {
       form,
       maxRedirects: 0,
     });
+  await checkPlanner({ p, a, other, pg, ids, origin, travel, check, click });
   const vendorPage = await fixture("USER", "Vendor");
   const vendorOwner = ids.at(-1),
     propertyId = randomUUID(),
@@ -273,6 +276,12 @@ try {
     await fill(a, "reason", "Checked");
     await click(a, "Verify vendor");
     await check(a, "Verified · Kyoto");
+    const metadata = origin + "/api/metadata?hotel=" + propertyId;
+    const published = await p.request.get(metadata);
+    assert.match(published.headers()["x-content-cid"], /^bafkrei/);
+    assert.equal((await p.request.get(metadata + "&cid=wrong")).status(), 410);
+    assert.ok(!(await published.text()).includes("Hidden review code"));
+
     const stayId = (
       await pg.query(
         `INSERT INTO "Booking"(owner,room,arrival,departure,guests,rate,status) VALUES($1,$2,CURRENT_DATE-2,CURRENT_DATE-1,1,100,'Completed') RETURNING id`,
@@ -305,6 +314,20 @@ try {
       await p.getByText("Hidden review code", { exact: false }).count(),
       0,
     );
+    await workflows({
+      p,
+      other,
+      a,
+      pg,
+      ids,
+      origin,
+      post,
+      travel,
+      check,
+      stayId,
+      unitId,
+    });
+    await travel("Vendors");
     const rating = {
       action: "vendorRate",
       id: vendorId,
@@ -363,7 +386,7 @@ try {
   await travel("Complaints");
   await check(p, "My complaint · Closed");
   assert.equal((await act(p, "caseComment", "after closure")).status(), 403);
-  await p.locator(".registry article summary").click();
+  await p.getByText("Local blockchain receipt", { exact: true }).click();
   await click(p, "Verify receipt");
   await check(p, "Original filing verified");
   await pg.query('UPDATE "Complaint" SET description=$1 WHERE id=$2', [
@@ -457,6 +480,22 @@ try {
   await check(p, "Remove GPS point");
   await click(p, "Queue local report");
   await check(p, "Panic · Queued");
+  const alerts = origin + "/api/alerts";
+  const event = (await (await p.request.get(alerts)).json()).find(
+    (e) => e.section === "Help",
+  ).event;
+  const read = (page) =>
+    page.request.post(alerts, { headers: { origin }, data: { event } });
+  assert.equal((await read(other)).status(), 403);
+  assert.equal((await read(p)).status(), 204);
+  assert.ok(
+    (await (await p.request.get(alerts)).json()).find((e) => e.event === event)
+      .seen,
+  );
+  await travel("Alerts");
+  await check(p, "Panic · Queued");
+  await travel("Help");
+
   const incident = (
     await pg.query('SELECT id FROM "Incident" WHERE owner=$1', [ids[0]])
   ).rows[0].id;

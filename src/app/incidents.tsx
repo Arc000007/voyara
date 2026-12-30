@@ -1,3 +1,4 @@
+import Evidence from "./evidence";
 import { db } from "./identity";
 import { Updates, ReportForm } from "./incident-controls";
 import "./nearby.css";
@@ -93,6 +94,13 @@ export default async function Incidents({
           </h3>
           <p>{r.note}</p>
           {r.location && <p>GPS · {r.location}</p>}
+          <Evidence
+            kind="incident"
+            owner={owner}
+            admin={admin || r.owner !== owner}
+            closed={!!r.resolved}
+            id={r.id}
+          />
           {!r.resolved && (
             <form method="post" action="/actions">
               <input type="hidden" name="section" value="Help" />

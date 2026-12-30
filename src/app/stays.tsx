@@ -368,6 +368,11 @@ FROM "Hotel" h WHERE ($1 AND website IS NULL OR NOT $1 AND published) AND ($2=''
                 </p>
               )}
               <p>{h.description}</p>
+              {!h.website && h.published && (
+                <a href={"/api/metadata?hotel=" + h.id}>
+                  Download public metadata
+                </a>
+              )}
               {h.website ? (
                 <a href={h.website} target="_blank" rel="noopener noreferrer">
                   Check directly with the hotel <ArrowUpRight />
@@ -536,6 +541,24 @@ export async function Bookings({
             {b.address} · {b.label}
           </p>
           {admin && <p>{b.email}</p>}
+          {!admin &&
+            b.reviewed &&
+            ["Completed", "Checked in"].includes(b.status) && (
+              <details>
+                <summary>Dispute this stay</summary>
+                <form action="/actions" method="post">
+                  <input type="hidden" name="section" value="Disputes" />
+                  <input type="hidden" name="id" value={b.id} />
+                  <label>
+                    Reason
+                    <input name="reason" required maxLength={500} />
+                  </label>
+                  <button name="action" value="openDispute">
+                    Open dispute
+                  </button>
+                </form>
+              </details>
+            )}
           {!admin &&
             b.reviewed &&
             b.confirmation &&
