@@ -55,7 +55,7 @@ rpc=$!
 node_modules/.bin/next start -H 127.0.0.1 -p "$appport" &
 server=$!
 for attempt in {1..30};do
- kill -0 "$server" "$rpc" "$issuer"
+ for pid in "$server" "$rpc" "$issuer"; do kill -0 "$pid"; done
  if test -S chains/build/issuer.sock && node scripts/readiness-probe.mjs;then break;fi
  sleep 1
 done
@@ -63,7 +63,7 @@ test -S chains/build/issuer.sock
 node scripts/readiness-probe.mjs
 node scripts/health-sample.mjs
 for suite in readiness-browser booking-test ai-test dashboard-test; do
- kill -0 "$server" "$rpc" "$issuer"
+ for pid in "$server" "$rpc" "$issuer"; do kill -0 "$pid"; done
  node "scripts/$suite.mjs"
 done
 # Stop only the temporary cluster created by this run. Restart the app to

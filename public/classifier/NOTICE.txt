@@ -1,0 +1,10 @@
+Disaster Image Classification (EfficientNet-B0) by Soujanya Subedi
+https://huggingface.co/Souji-2056/disaster_classification_b0/tree/f95617cb87de0d46ee54115dc6f5909704f003ca
+Apache License 2.0 (LICENSE.txt). Modified for browser inference by exporting
+the checkpoint to fixed 224 x 224 ONNX opset 17. No retraining.
+Source SHA256 89f7663961489178a85d4599a6f54ded5814de3a6a9d25b04573bfcd8f972219
+Checkpoint class order: cyclone, earthquake, flood, wildfire.
+Research prototype only. No ordinary scene class or emergency validation.
+
+ONNX Runtime Web 1.22.0, Microsoft Corporation (ORT-LICENSE.txt)
+https://github.com/microsoft/onnxruntime/tree/v1.22.0

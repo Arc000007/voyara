@@ -36,6 +36,27 @@ export async function checkPlanner({
     await xml("<!DOCTYPE rss><rss/>");
     await check(a, "Cannot read this feed");
     const stamp = new Date(Date.now() - 60000);
+    const usgs =
+      "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_day.atom";
+    await a.route(usgs, (route) => route.abort());
+    await click(a, "Refresh USGS earthquakes");
+    await check(a, "USGS unavailable");
+    await a.unroute(usgs);
+    const event = "https://earthquake.usgs.gov/earthquakes/eventpage/test";
+    await a.route(usgs, (route) =>
+      route.fulfill({
+        contentType: "application/atom+xml",
+        headers: { "Access-Control-Allow-Origin": "*" },
+        body: `<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>M 5.1 - Fixture</title><updated>${stamp.toISOString()}</updated><link rel="alternate" href="${event}"/></entry><entry><title>Wrong host</title><updated>${stamp.toISOString()}</updated><link href="https://example.test/other"/></entry></feed>`,
+      }),
+    );
+    await click(a, "Refresh USGS earthquakes");
+    await check(a, "Earthquake · M 5.1");
+    assert.equal(await a.getByText("Wrong host", { exact: false }).count(), 0);
+    await click(a, "Earthquake · M 5.1 - Fixture · earthquake.usgs.gov");
+    assert.equal(await review.locator("[name=source]").inputValue(), event);
+    assert.equal(await review.locator("[name=reviewed]").isChecked(), false);
+    await a.unroute(usgs);
     await xml(
       `<rss><channel><item><title>Flash flood warning</title><link>https://example.test/story</link><pubDate>${stamp.toUTCString()}</pubDate></item><item><title>Expired story</title><link>https://example.test/expired</link><pubDate>Wed, 01 Jan 2020 04:00:00 GMT</pubDate></item></channel></rss>`,
     );
@@ -251,11 +272,42 @@ export async function checkPlanner({
       buffer: Buffer.from(pixels, "base64"),
     });
     await check(p, "Mostly dark.");
+    await check(p, "Insufficient image detail.");
     assert.equal(await photo.isDisabled(), true);
     await click(p, "Clear photo check");
     assert.equal(
       await p.getByText("Mostly dark.", { exact: false }).count(),
       0,
+    );
+    const gradient = await p.evaluate(() => {
+      const c = document.createElement("canvas");
+      c.width = c.height = 256;
+      const ctx = c.getContext("2d");
+      for (let x = 0; x < 256; x++) {
+        ctx.fillStyle = "rgb(" + x + ",100,150)";
+        ctx.fillRect(x, 0, 1, 256);
+      }
+      return c.toDataURL().split(",")[1];
+    });
+    const analyze = async () => {
+      await p.getByLabel("Allow one local photo check").check();
+      await photo.setInputFiles({
+        name: "gradient.png",
+        mimeType: "image/png",
+        buffer: Buffer.from(gradient, "base64"),
+      });
+    };
+    await analyze();
+    await check(p, "Inconclusive visual match.");
+    await click(p, "Clear photo check");
+    const model = origin + "/classifier/disaster.onnx";
+    await p.route(model, (route) => route.abort());
+    await analyze();
+    await check(p, "Photo classification unavailable.");
+    await p.unroute(model);
+    await click(p, "Clear photo check");
+    console.log(
+      "USGS review, local inference, low detail and offline fallback passed",
     );
     console.log(
       "Itinerary persistence, conflicts, advisory isolation, translation and voice consent passed",

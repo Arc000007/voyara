@@ -1,4 +1,5 @@
 "use client";
+import { useScene, SceneNotice } from "./scene";
 import { useRef, useState } from "react";
 
 async function inspect(file: File) {
@@ -61,9 +62,11 @@ export default function Photo() {
   const [consent, allow] = useState(false);
   const [result, display] = useState("");
   const input = useRef<HTMLInputElement>(null);
+  const { match, classify } = useScene();
   const sequence = useRef(0);
   function clear() {
     sequence.current++;
+    classify();
     if (input.current) input.current.value = "";
     display("");
     allow(false);
@@ -73,9 +76,9 @@ export default function Photo() {
       <h2>Photo quality check</h2>
       <p>
         Check dimensions, brightness and visible QR codes in this browser before
-        choosing evidence. JPEG or PNG up to 5 MB. No upload, scene
-        interpretation or location lookup.
+        choosing evidence. JPEG or PNG up to 5 MB. No upload or location lookup.
       </p>
+      <SceneNotice />
       <label className="plan-consent">
         <input
           type="checkbox"
@@ -98,9 +101,13 @@ export default function Photo() {
             e.target.value = "";
             allow(false);
             display("Checking…");
+            classify();
             try {
               const output = await inspect(file);
-              if (sequence.current === id) display(output);
+              if (sequence.current === id) {
+                display(output);
+                classify(file);
+              }
             } catch {
               if (sequence.current === id)
                 display(
@@ -110,7 +117,9 @@ export default function Photo() {
           }}
         />
       </label>
-      <p role="status">{result}</p>
+      <p role="status">
+        {result} {match}
+      </p>
       <button type="button" onClick={clear}>
         Clear photo check
       </button>
