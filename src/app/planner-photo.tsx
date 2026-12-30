@@ -33,11 +33,24 @@ async function inspect(file: File) {
         : bright / opaque > 0.75
           ? "Mostly bright."
           : "Mixed brightness.";
+    const scale = Math.min(1, 1200 / Math.max(bitmap.width, bitmap.height));
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    const { default: scan } = await import("jsqr");
+    const hasCode = !!scan(
+      ctx.getImageData(0, 0, canvas.width, canvas.height).data,
+      canvas.width,
+      canvas.height,
+    );
     return [
       file.type,
       Math.ceil(file.size / 1024) + " KB",
       bitmap.width + " × " + bitmap.height,
       quality,
+      hasCode
+        ? "QR detected. Cover the code before sharing."
+        : "Check manually for private details. Some codes may be missed.",
     ].join(" · ");
   } finally {
     bitmap.close();
@@ -59,9 +72,9 @@ export default function Photo() {
     <article>
       <h2>Photo quality check</h2>
       <p>
-        Check dimensions and sample brightness in this browser before choosing
-        evidence. JPEG or PNG up to 5 MB. No upload, scene interpretation or
-        location lookup.
+        Check dimensions, brightness and visible QR codes in this browser before
+        choosing evidence. JPEG or PNG up to 5 MB. No upload, scene
+        interpretation or location lookup.
       </p>
       <label className="plan-consent">
         <input

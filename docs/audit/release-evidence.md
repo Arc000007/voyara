@@ -1,6 +1,6 @@
 # Local release evidence for the local workflow review
 
-See [the 14-group handoff](production-handoff.md) for the latest test boundaries.
+See [the latest six-workflow acceptance report](local-acceptance.md) and [the 14-group handoff](production-handoff.md) for the latest test boundaries.
 
 ## Follow-up to ff4ae73
 
@@ -43,7 +43,7 @@ The dashboard checks exercised two historical ID envelopes without submitting th
 
 ## Reproduction
 
-From the repository root run `PG_BIN=/absolute/path/to/postgres/bin bash scripts/local-acceptance.sh` with Node 22.18+, Chrome, a local Docker engine and the pgvector/pgvector:pg17 image already cached. Use a free loopback port 8899 for the synthetic wallet balance fixture. The command archives HEAD into a private temporary checkout, installs locked dependencies, runs local chain checks, rehearses upgrade and recovery, starts isolated data stores, builds the app and exercises the browser suites. Keep this on a trusted workstation. The temporary stores accept local test connections without a password. The separate Agave and Anchor checks use the [chain instructions](../../chains/README.md). Hosted identity tests and live providers are excluded.
+From the repository root run `PG_BIN=/absolute/path/to/postgres/bin bash scripts/local-acceptance.sh` with Node 22.18+, Chrome, a local Docker engine and the pgvector/pgvector:pg17 image already cached. Use a free loopback port 8899 for the synthetic wallet balance fixture. The command archives HEAD into a private temporary checkout, installs locked dependencies, runs local chain checks, rehearses upgrade and recovery, starts isolated data stores, builds the app and exercises the browser suites. Keep this on a trusted workstation. The temporary stores accept local test connections without a password. The separate Agave and Anchor checks use the [chain instructions](../../chains/README.md). Use --identity for the local Keycloak and Mailpit tests. Hosted identity and live providers are excluded.
 
 Use a clean test environment without developer credentials. [Browser checks](../../scripts/readiness-browser.mjs), [bookings](../../scripts/booking-test.mjs) and [dashboard](../../scripts/dashboard-test.mjs) require the local application and a disposable database. Set TEST_PASSPORT=1 only with the local issuer and wallet fixtures running. The dashboard suite invokes [exchange and evidence checks](../../scripts/workflows-check.mjs) and [planner checks](../../scripts/planner-check.mjs). Run the EVM and SPL suites in chains with npm run test:evm and npm run test:mint.
 

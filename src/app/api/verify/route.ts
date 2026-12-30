@@ -48,16 +48,24 @@ export async function POST(req: Request) {
     );
   }
   if (user.duty !== duty || data?.action !== "check") return deny();
+  const ref = data.ref;
+  if (
+    ref !== undefined &&
+    (purpose !== "visit" ||
+      typeof ref !== "string" ||
+      !/^0x[a-f0-9]{64}$/.test(ref))
+  )
+    return deny();
   const input = typeof data.code === "string" ? data.code.trim() : "";
   const code = /^(?:voyara:check:v1:)?([a-f0-9]{32})$/.exec(input)?.[1];
   const visit = code
     ? (
         await db.query(
           `UPDATE "Passport" p SET proof=NULL,deadline=NULL
- FROM "User" u,"Wallet" w WHERE p.proof=$1 AND p.deadline>now() AND p.owner<>$2 AND EXISTS(SELECT 1 FROM "User" desk WHERE desk.id=$2 AND desk.duty=$3 AND desk."accessZone"=$4 AND desk.status='ACTIVE')
+ FROM "User" u,"Wallet" w WHERE p.proof=$1 AND ($5::text IS NULL OR p.ref=$5) AND p.deadline>now() AND p.owner<>$2 AND EXISTS(SELECT 1 FROM "User" desk WHERE desk.id=$2 AND desk.duty=$3 AND desk."accessZone"=$4 AND desk.status='ACTIVE')
  AND u.id=p.owner AND u.status='ACTIVE' AND w.owner=p.owner AND w.network='EVM' AND w.address=p.holder
  RETURNING p.*`,
-          [digest(scope + code), user.id, duty, user.accessZone],
+          [digest(scope + code), user.id, duty, user.accessZone, ref ?? null],
         )
       ).rows[0]
     : null;
