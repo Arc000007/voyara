@@ -48,6 +48,7 @@ export default function Plan({
       sourceHost(r.source) &&
       (elapsed === null || recent(Date.parse(r.reported), elapsed)),
   );
+  const domains = new Set(current.map((r) => sourceHost(r.source))).size;
   function update(rows: Activity[]) {
     set(rows);
     N("Unsaved changes");
@@ -65,6 +66,13 @@ export default function Plan({
         <p>
           Current conditions unknown. Refresh the page to check for recent
           reports.
+        </p>
+      )}
+      {current.length > 0 && (
+        <p role="status">
+          {current.filter((r) => r.critical).length} critical · {domains} source{" "}
+          {domains === 1 ? "domain" : "domains"} ·{" "}
+          {Array.from(new Set(current.map((r) => r.sector))).join(", ")}
         </p>
       )}
       {current.map((r, i) => (

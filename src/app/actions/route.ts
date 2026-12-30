@@ -165,6 +165,7 @@ export async function POST(req: Request) {
         source.length > 1000 ||
         !URL.canParse(source) ||
         !Number.isFinite(reported) ||
+        new Date(reported).toISOString().slice(0, 16) !== field("reported") ||
         reported > Date.now() ||
         reported < Date.now() - 30 * 86400000
       )
@@ -177,8 +178,11 @@ export async function POST(req: Request) {
         field("reviewed") !== "yes"
       )
         return invalid();
-      await db.query(
-        'INSERT INTO "Advisory"(city,sector,category,headline,source,critical,reported,author) VALUES($1,$2,$3,$4,$5,$6,$7,$8)',
+      url.hash = "";
+      for (const key of [...url.searchParams.keys()])
+        if (/^utm_/i.test(key)) url.searchParams.delete(key);
+      const publication = await db.query(
+        'INSERT INTO "Advisory"(city,sector,category,headline,source,critical,reported,author) VALUES($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT(city,source,headline) DO NOTHING',
         [
           city,
           sector,
@@ -190,7 +194,11 @@ export async function POST(req: Request) {
           owner,
         ],
       );
-      return back("Report published.");
+      return back(
+        publication.rowCount
+          ? "Report published."
+          : "This report is already recorded.",
+      );
     }
     if (action === "profile") {
       const zone = field("zone") || user.zone;

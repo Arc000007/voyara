@@ -459,6 +459,20 @@ try {
     /Please/,
   );
   assert.match((await post(a, report)).headers().location, /published/);
+  assert.match(
+    (
+      await post(a, {
+        ...report,
+        source: report.source + "?utm_source=example#story",
+      })
+    ).headers().location,
+    /already/,
+  );
+  assert.match(
+    (await post(a, { ...report, reported: "2026-02-30T12:00" })).headers()
+      .location,
+    /Please/,
+  );
   await post(a, {
     ...report,
     headline: "Older notice",
@@ -660,6 +674,17 @@ try {
       ids.at(-1),
     ]);
     await verifier.goto(origin + "/dashboard?section=Verify");
+    let sent = 0;
+    verifier.on("request", (r) => {
+      if (r.url() === origin + "/api/verify") sent++;
+    });
+    await verifier
+      .getByLabel("Single-use code")
+      .fill("https://example.test/unsupported");
+    await verifier.getByRole("button", { name: "Check visit" }).click();
+    await check(verifier, "Unsupported code");
+    assert.equal(sent, 0);
+    assert.equal(await verifier.getByLabel("Single-use code").inputValue(), "");
     await verifier.evaluate(async (png) => {
       const img = new Image();
       img.src = "data:image/png;base64," + png;

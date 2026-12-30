@@ -172,6 +172,17 @@ export default function Reports({
           </p>
           <h3>Crime reports by sector</h3>
           <p>
+            {
+              new Set(
+                selected
+                  .filter((r) => r.category === "Crime")
+                  .map((r) => r.sector),
+              ).size
+            }{" "}
+            of {sectors.length} sectors have reports. Counts alone cannot
+            establish risk.
+          </p>
+          <p>
             North up · Counts of reviewed crime reports across the selected
             period. Shading shows 1, 2 or 3+ reports. A dash means no data.
             Choose a sector to filter source reports.

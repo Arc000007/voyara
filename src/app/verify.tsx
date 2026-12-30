@@ -17,6 +17,10 @@ export default function Verify({
   const [live, setLive] = useState(false);
   useEffect(() => {
     if (!live) return;
+    const hide = () => {
+      if (document.hidden) setLive(false);
+    };
+    document.addEventListener("visibilitychange", hide);
     let stream: MediaStream | undefined;
     let cancelled = false;
     const stop = () => stream?.getTracks().forEach((track) => track.stop());
@@ -28,10 +32,12 @@ export default function Verify({
         else video.current.srcObject = stream;
       })
       .catch(() => {
+        if (cancelled) return;
         setNote("Camera unavailable. Choose an image or paste a code.");
         setLive(false);
       });
     return () => {
+      document.removeEventListener("visibilitychange", hide);
       cancelled = true;
       stop();
     };
@@ -107,6 +113,12 @@ export default function Verify({
       <form
         onSubmit={async (e) => {
           e.preventDefault();
+          if (!/^(?:voyara:check:v1:)?[a-f0-9]{32}$/.test(code.trim())) {
+            setLive(false);
+            setCode("");
+            setNote("Unsupported code. Ask for a fresh Voyara code.");
+            return;
+          }
           setBusy(true);
           setNote("");
           setLive(false);

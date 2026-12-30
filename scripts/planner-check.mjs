@@ -51,6 +51,7 @@ export async function checkPlanner({
       .locator(".planner article")
       .filter({ hasText: "2033-04-01" });
     await check(card, "Planner test evidence");
+    await check(card, "1 critical · 1 source domain · Centre");
     assert.equal(
       await card.getByText(/Expired evidence|Other city evidence/).count(),
       0,
