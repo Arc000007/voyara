@@ -2,6 +2,10 @@
 
 Tourist safety, digital identity and travel management by Archit Bagad.
 
+[Interactive demo guide](portfolio/README.md) · [Architecture](docs/architecture/integration.md) · [Release checks](docs/audit/issue-49.md)
+
+Try both roles with sample data. Book a stay, verify its local receipt and resolve a simulated incident. The demo runs entirely in the browser and keeps the full backend private.
+
 The [local preview](docs/architecture/integration.md) includes traveller and admin dashboards, bookings, ticket exchange, itinerary planning, personal geofences and local blockchain receipts. Emergency coordination, e-FIR, checkout and settlement are simulations. No external responders, police or payment services are contacted.
 
 [Roadmap](docs/roadmap.md) · [Feature coverage](docs/audit/feature-parity.md) · [Original audit](docs/audit/original-project-audit.md) · [Blockchain readiness](docs/audit/blockchain-readiness.md) · [Architecture](docs/architecture/system-design.md) · [Decisions](docs/decisions/README.md) · [Quality checks](CONTRIBUTING.md) · [Security](SECURITY.md)
