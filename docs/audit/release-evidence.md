@@ -30,8 +30,12 @@ Scope: synthetic accounts and reservations in a disposable PostgreSQL cluster, C
 | V22 | [Navigation, keyboard access and mobile recovery](../architecture/navigation.md) | Screen reader and physical device review. |
 | V23 | Six duty assignments, access boundaries, end-session, suspension, reactivation and erasure | Production identity-provider validation. |
 | V24 | Local stock and directory separation, quote provenance | Local directory mapping and duplicate checks passed. No live supplier contract. |
-| V25 | Readiness checks application tables. All 20 migrations applied. Offline cold copy restored in an isolated drill. | No live monitoring, production upgrade or failover performed. |
+| V25 | Readiness checks application tables. All 22 migrations applied. Offline cold copy restored in an isolated drill. | No live monitoring, production upgrade or failover performed. |
 | V26 | Browser, account isolation, offline recovery, chain and concurrency suites | External integrations, performance budgets and complete release matrix remain unverified. |
+
+## Extended local acceptance
+
+The directory workflow exercised guest count isolation, sold-out updates, stale and future rejection, duplicate refusal and removal. Historical safety tests covered absent versus zero cells, city changes, authorization, invalid input, duplicate publication and withdrawal. The planner checks covered Marathi in both directions and cited safety retrieval, including an empty city result, a multi-city prompt and SOS routing. These used synthetic content and no model keys. The restore drill also read the two new tables. The HTTP probe passed healthy, offline, malformed, non-JSON, redirect and unhealthy responses.
 
 ## Reproduction
 
