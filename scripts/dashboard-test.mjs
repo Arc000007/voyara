@@ -440,6 +440,57 @@ try {
   console.log(
     "Local e-FIR privacy, handoff, terminal state and on-chain mismatch checks passed",
   );
+  const history = {
+    action: "addMonth",
+    section: "Safety",
+    period: "2020-03",
+    city: "Pune",
+    source: "https://example.test/statistics",
+    license: "https://example.test/license",
+    NW: "0",
+    E: "34",
+    reviewed: "yes",
+  };
+  assert.equal((await post(p, history)).status(), 403);
+  for (const bad of [
+    { period: "3000-01" },
+    { source: "javascript:alert(1)" },
+    { reviewed: "" },
+    { E: "-1" },
+    { NW: "", E: "" },
+  ]) {
+    assert.match(
+      (await post(a, { ...history, ...bad })).headers().location,
+      /Please/,
+    );
+  }
+  assert.match((await post(a, history)).headers().location, /published/);
+  assert.match((await post(a, history)).headers().location, /already/);
+  await travel("Safety");
+  await click(p, "Confirm city");
+  await check(p, "2 of 9 sectors covered");
+  assert.deepEqual(await p.locator(".history-grid strong").allTextContents(), [
+    "0",
+    "—",
+    "—",
+    "—",
+    "—",
+    "34",
+    "—",
+    "—",
+    "—",
+  ]);
+  assert.equal(await p.locator(".urgent").count(), 0);
+  await p.locator(".brief-tools select").first().selectOption("Kyoto");
+  await click(p, "Confirm city");
+  assert.equal(await p.locator(".history-grid").count(), 0);
+  await admin("Safety");
+  await click(a, "Confirm city");
+  await click(a, "Withdraw 2020-03 counts");
+  await check(a, "Historical counts withdrawn");
+  console.log(
+    "Historical sector counts, consent, isolation, duplicate and withdrawal checks passed",
+  );
   const report = {
     action: "publishAdvisory",
     section: "Safety",

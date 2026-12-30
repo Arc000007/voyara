@@ -135,6 +135,57 @@ export async function POST(req: Request) {
       if (!result?.rowCount) return denied();
       return back("Report updated.");
     }
+    if (action === "removeMonth" || action === "addMonth") {
+      if (!admin) return denied();
+      if (action === "removeMonth") {
+        if (
+          !id ||
+          !(await db.query('DELETE FROM "CrimeMonth" WHERE id=$1', [id]))
+            .rowCount
+        )
+          return invalid();
+        return back("Historical counts withdrawn.");
+      }
+      const city = field("city"),
+        period = field("period"),
+        source = field("source"),
+        license = field("license");
+      if (
+        field("reviewed") !== "yes" ||
+        !Object.hasOwn(cities, city) ||
+        !/^\d{4}-(0[1-9]|1[0-2])$/.test(period) ||
+        period >= new Date().toISOString().slice(0, 7)
+      )
+        return invalid();
+      for (const link of [source, license]) {
+        if (link.length > 600 || !URL.canParse(link)) return invalid();
+        const u = new URL(link);
+        if (
+          u.protocol !== "https:" ||
+          u.username ||
+          u.password ||
+          u.search ||
+          u.hash
+        )
+          return invalid();
+      }
+      const values = sectors.map((s) => field(s));
+      if (
+        !values.some(Boolean) ||
+        values.some((v) => v && (!/^\d{1,7}$/.test(v) || Number(v) > 1000000))
+      )
+        return invalid();
+      const counts = values.map((v) => (v ? Number(v) : null));
+      const saved = await db.query(
+        `INSERT INTO "CrimeMonth"(city,period,source,license,counts) VALUES ($1,$2,$3,$4,$5::jsonb) ON CONFLICT DO NOTHING`,
+        [city, period, source, license, JSON.stringify(counts)],
+      );
+      return back(
+        saved.rowCount
+          ? "Historical counts published."
+          : "Month already recorded. Withdraw the old entry before replacing it.",
+      );
+    }
     if (action === "publishAdvisory" || action === "withdrawAdvisory") {
       if (!admin) return denied();
       if (action === "withdrawAdvisory") {

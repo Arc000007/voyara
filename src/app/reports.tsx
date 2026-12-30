@@ -1,4 +1,5 @@
 "use client";
+import { History, type Month } from "./crime-history";
 import { day, recent, freshFor, sourceHost } from "./advisory";
 import { useState, useEffect, useRef } from "react";
 import { cities, sectors, categories } from "./cities";
@@ -15,10 +16,12 @@ type Report = {
   published: string;
 };
 export default function Reports({
+  history,
   admin,
   rows,
   snapshot,
 }: {
+  history: Month[];
   admin: boolean;
   rows: Report[];
   snapshot: number;
@@ -234,6 +237,10 @@ export default function Reports({
               )}
             </article>
           ))}
+          <History
+            admin={admin}
+            months={history.filter((m) => m.city === city)}
+          />
         </>
       )}
     </>

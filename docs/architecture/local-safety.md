@@ -15,3 +15,9 @@ An English keyword scan proposes topics and flags a small set of urgency express
 Changing the proposed city clears the previous view until confirmation. Choosing a grid sector narrows source articles. Critical notices remain city-wide even when filters hide matching articles. The page shows source domain coverage and separate reporting and publication times. Critical extraction stops after five minutes without refresh. Planner citations use the same time limit and link to reviewed sources.
 
 The [planner and advisory checks](../../scripts/planner-check.mjs) use synthetic headlines to exercise suggested classification, review reset, lifted warning suppression, filtering and city isolation.
+
+## Historical counts
+
+After migration 0022, an administrator can enter nine sector counts for a completed calendar month in Safety. Record public HTTPS dataset and licence links without credentials, query strings or fragments. Confirm the reuse rights and sector mapping separately. Voyara checks the form and does not verify that a licence grants publication rights. Enter zero only for a measured zero and leave withheld cells empty. No event-level worksheet, coordinates or names are required.
+
+The historical grid appears after confirmation of the matching city. Its scale is relative to the selected month. Historical records never enter current alerts, advisory search or live report counts. A second submission for the same city and month is rejected. Admins may withdraw and replace an entry. No Pune workbook has been imported.
