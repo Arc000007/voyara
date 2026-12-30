@@ -11,6 +11,11 @@ type Hotel = {
   description: string;
   published: boolean;
   website: string | null;
+  amenities: string[];
+  city: string;
+  hasphoto: boolean;
+  revised: Date | null;
+  vendor: string | null;
 };
 type Room = {
   id: string;
@@ -20,6 +25,7 @@ type Room = {
   rate: number;
   active: boolean;
   available: boolean;
+  quoted: Date | null;
 };
 type Query = {
   destination?: string;
@@ -40,7 +46,11 @@ function Post({
   children: React.ReactNode;
 }) {
   return (
-    <form method="post" action="/reservations">
+    <form
+      method="post"
+      encType={action === "hotel" ? "multipart/form-data" : undefined}
+      action="/reservations"
+    >
       <input type="hidden" name="action" value={action} />
       <input type="hidden" name="id" value={id} />
       {children}
@@ -135,6 +145,28 @@ function Property({ h }: { h?: Hotel }) {
         />
       </label>
       <label>
+        City or locality
+        <input name="city" maxLength={80} defaultValue={h?.city} />
+      </label>
+      <label>
+        Amenities, comma separated
+        <input
+          name="amenities"
+          maxLength={690}
+          defaultValue={h?.amenities.join(", ")}
+        />
+      </label>
+      <label>
+        Property photo · JPEG or PNG up to 3 MB
+        <input type="file" name="photo" accept="image/jpeg,image/png" />
+      </label>
+      {h?.hasphoto && (
+        <label>
+          Remove photo
+          <input type="checkbox" name="removePhoto" value="yes" />
+        </label>
+      )}
+      <label>
         Details and amenities
         <textarea
           name="description"
@@ -207,7 +239,9 @@ export async function Stays({
     (!budget || Number(budget) > 0);
   const hotels: Hotel[] = (
     await db.query(
-      `SELECT * FROM "Hotel" WHERE ($1 AND website IS NULL OR NOT $1 AND published) AND ($2='' OR destination=$2) AND (name||' '||address||' '||description||' '||destination) ILIKE '%'||$3||'%' ORDER BY website NULLS FIRST,name`,
+      `SELECT h.id,h.name,h.address,h.description,h.destination,h.published,h.website,h.city,h.amenities,h.revised,h.photo IS NOT NULL AS hasphoto,
+(SELECT v.brand FROM "Vendor" v JOIN "User" u ON u.id=v.owner WHERE v.hotel=h.id AND v.state='Verified' AND u.duty='VENDOR' AND u.status='ACTIVE') AS vendor
+FROM "Hotel" h WHERE ($1 AND website IS NULL OR NOT $1 AND published) AND ($2='' OR destination=$2) AND (name||' '||address||' '||description||' '||destination||' '||city||' '||array_to_string(amenities,',')) ILIKE '%'||$3||'%' ORDER BY website NULLS FIRST,name`,
       [admin, destination, q],
     )
   ).rows;
@@ -249,7 +283,7 @@ export async function Stays({
           />
           <Destination all value={destination} />
           <label>
-            Hotel or amenity
+            Hotel, city or amenity
             <input
               name="q"
               defaultValue={q}
@@ -301,14 +335,37 @@ export async function Stays({
                 style={{
                   backgroundImage:
                     "linear-gradient(0deg,#071528bb,transparent),url(" +
-                    src(idx) +
+                    (h.hasphoto ? "/property-photo?id=" + h.id : src(idx)) +
                     ")",
                 }}
               >
-                <small>{h.destination} · Destination photo</small>
+                <small>
+                  {h.destination} ·{" "}
+                  {h.hasphoto ? "Property photo" : "Destination photo"}
+                </small>
                 <h2>{h.name}</h2>
               </div>
-              <p>{h.address}</p>
+              <p>
+                {h.city && h.city + " · "}
+                {h.address}
+              </p>
+              {h.amenities.length > 0 && <p>{h.amenities.join(" · ")}</p>}
+              <small>
+                {h.website
+                  ? "Hotel directory · Availability unknown"
+                  : "Local inventory · " +
+                    (h.revised
+                      ? "Updated " + h.revised.toISOString().slice(0, 10)
+                      : "Update time unknown")}
+              </small>
+              {!h.website && (
+                <p>
+                  {h.vendor
+                    ? "Reviewed vendor · " + h.vendor
+                    : "No verified vendor"}{" "}
+                  · Online payments disabled
+                </p>
+              )}
               <p>{h.description}</p>
               {h.website ? (
                 <a href={h.website} target="_blank" rel="noopener noreferrer">
@@ -375,8 +432,19 @@ export async function Stays({
                         {price(count * r.rate)} total
                       </h3>
                       <p>
-                        Local Voyara reservation. Pay at the property. No online
-                        charge or external hotel notification.
+                        Local INR rate{" "}
+                        {r.quoted
+                          ? "set " + r.quoted.toISOString().slice(0, 10)
+                          : "· date unknown"}
+                        . {((count * r.rate) / 10000).toFixed(4)} test SOL at a
+                        simulated ₹10,000 per test SOL. No market rate or token
+                        transfer.
+                      </p>
+                      <p>
+                        Free cancellation through your arrival day (India time)
+                        before check-in. Local Voyara reservation. Pay at the
+                        property. No online charge or external hotel
+                        notification.
                       </p>
                       {guest ? (
                         <a href="/login">Traveller sign in to reserve →</a>
@@ -395,6 +463,10 @@ export async function Stays({
                               value={value}
                             />
                           ))}
+                          <label>
+                            Special requests (optional, not guaranteed)
+                            <input name="requests" maxLength={400} />
+                          </label>
                           <button>Confirm reservation</button>
                         </Post>
                       )}
@@ -420,7 +492,7 @@ export async function Bookings({
 }) {
   const rows = (
     await db.query(
-      `SELECT b.id,b.status,b.guests,b.arrival::text,b.departure::text,b.rate,(b.departure-b.arrival)*b.rate AS total,h.name,h.address,r.label,u.email FROM "Booking" b JOIN "Room" r ON r.id=b.room JOIN "Hotel" h ON h.id=r.hotel JOIN "User" u ON u.id=b.owner WHERE ($1 OR b.owner=$2) AND ($3='' OR b.status=$3) AND (h.name||' '||h.destination||' '||b.id::text||' '||u.email) ILIKE '%'||$4||'%' ORDER BY b.created DESC`,
+      `SELECT b.id,b.confirmation,b.requests,b.status,b.guests,b.arrival::text,b.departure::text,b.rate,(b.departure-b.arrival)*b.rate AS total,h.name,h.address,r.label,u.email FROM "Booking" b JOIN "Room" r ON r.id=b.room JOIN "Hotel" h ON h.id=r.hotel JOIN "User" u ON u.id=b.owner WHERE ($1 OR b.owner=$2) AND ($3='' OR b.status=$3) AND (h.name||' '||h.destination||' '||b.id::text||' '||u.email) ILIKE '%'||$4||'%' ORDER BY b.created DESC`,
       [admin, owner, params.status || "", params.q || ""],
     )
   ).rows;
@@ -463,6 +535,33 @@ export async function Bookings({
             {b.address} · {b.label}
           </p>
           {admin && <p>{b.email}</p>}
+          {b.requests && <p>Requested · {b.requests}</p>}
+          {b.confirmation && (
+            <details>
+              <summary>Original confirmation</summary>
+              <p>
+                {b.confirmation.property} · {b.confirmation.room}
+              </p>
+              <p>
+                {b.confirmation.arrival} → {b.confirmation.departure} ·{" "}
+                {b.confirmation.guests} guests ·{" "}
+                {price(b.confirmation.totalInr)}
+              </p>
+              <p>
+                At booking · {b.confirmation.issued}. Later changes and
+                cancellations appear separately.
+              </p>
+              <a
+                download={"voyara-" + b.id + ".json"}
+                href={
+                  "data:application/json;charset=utf-8," +
+                  encodeURIComponent(JSON.stringify(b.confirmation, null, 2))
+                }
+              >
+                Download confirmation
+              </a>
+            </details>
+          )}
           <p>
             {b.arrival} → {b.departure} · {b.guests}{" "}
             {b.guests === 1 ? "guest" : "guests"}

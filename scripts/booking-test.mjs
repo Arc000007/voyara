@@ -68,6 +68,12 @@ try {
     .selectOption("Kyoto");
   await fill(a, "address", "Temporary local test inventory");
   await fill(a, "description", "Test suite · Balcony");
+  await fill(a, "city", "Gion");
+  await fill(a, "amenities", "Breakfast, Lift, Lift");
+  await a
+    .locator("input[name=photo]")
+    .first()
+    .setInputFiles("public/travel/1493976040374-85c8e12f0c0e.jpg");
   await click(a, "Save property");
   await check(a, "Property saved");
   const property = a.locator("section").filter({ hasText: hotel }).last();
@@ -103,6 +109,9 @@ try {
   await guest.close();
   await p.goto(stays);
   await p.getByText(/Suite 1/).click();
+  await check(p, "Breakfast · Lift");
+  await check(p, "0.3900 test SOL");
+  await fill(p, "requests", "Quiet floor");
   await shot(p, "stays");
   await click(p, "Confirm reservation");
   await check(p, "Reservation confirmed");
@@ -112,6 +121,22 @@ try {
   const b = (await pg.query('SELECT * FROM "Booking" WHERE owner=$1', [ids[1]]))
     .rows[0];
   assert.equal(b.rate, 3900);
+  assert.equal(b.requests, "Quiet floor");
+  assert.equal(b.confirmation.totalInr, 3900);
+  const photoUrl =
+    origin +
+    "/property-photo?id=" +
+    (await pg.query('SELECT hotel FROM "Room" WHERE id=$1', [b.room])).rows[0]
+      .hotel;
+  assert.equal(
+    (await p.request.get(photoUrl)).headers()["content-type"],
+    "image/jpeg",
+  );
+  await assert.rejects(
+    pg.query('UPDATE "Booking" SET confirmation=NULL WHERE id=$1', [b.id]),
+    /immutable/,
+  );
+
   assert.equal(
     (await post(other, { action: "cancel", id: b.id })).status(),
     403,
@@ -129,6 +154,12 @@ try {
   await p.getByText("Cancel reservation").click();
   await click(p, "Confirm cancellation");
   await check(p, "Reservation cancelled");
+  assert.deepEqual(
+    (await pg.query('SELECT confirmation FROM "Booking" WHERE id=$1', [b.id]))
+      .rows[0].confirmation,
+    b.confirmation,
+  );
+
   const form = {
     action: "reserve",
     id: b.room,
