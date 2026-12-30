@@ -23,7 +23,9 @@ export async function checkPlanner({
     );
     await a.goto(origin + "/admin/dashboard?section=Safety");
     await a.getByText("Publish a report", { exact: true }).click();
-    const review = a.locator(".safety-brief details form");
+    const review = a
+      .locator(".safety-brief details form")
+      .filter({ has: a.locator("[name=headline]") });
     await review.locator("[name=headline]").fill("Flash flood warning");
     await check(review, "Urgency cue");
     await click(review, "Apply review cues");
@@ -46,6 +48,24 @@ export async function checkPlanner({
     await check(p, "Critical · Planner test evidence");
     await click(p, "Clear sector · NW");
     await check(p, "Published in Voyara");
+    const brief = async (question) => {
+      const response = await p.request.post(origin + "/api/intelligence", {
+        headers: { origin },
+        data: { question, provider: "gemini" },
+      });
+      assert.equal(response.status(), 200);
+      const data = await response.json();
+      assert.equal(data.mode, "Local safety");
+      assert.equal(data.chat, undefined);
+      return data;
+    };
+    const advisory = await brief("Is Paris safe?");
+    assert.equal(advisory.sources.length, 1);
+    assert.equal(advisory.sources[0].url, "https://example.test/planner");
+    assert.match(advisory.text, /Planner test evidence/);
+    assert.equal((await brief("Crime alerts for Kyoto")).sources.length, 0);
+    assert.equal((await brief("Safety in Paris and Pune")).sources.length, 0);
+    assert.equal((await brief("SOS")).action.url, "?section=Help");
     await travel("Planner");
     const card = p
       .locator(".planner article")
@@ -103,6 +123,20 @@ export async function checkPlanner({
       await p.getByLabel("Transcript", { exact: true }).inputValue(),
       "",
     );
+    await p.getByLabel("Translate into").selectOption("4");
+    await p
+      .getByRole("combobox", { name: "Phrase", exact: true })
+      .selectOption({ label: "I lost my passport." });
+    await check(p, "माझा पासपोर्ट हरवला आहे.");
+    await p.getByLabel("Speak or type in").selectOption("4");
+    await p.getByLabel("Translate into").selectOption("0");
+    await p.getByLabel("Transcript", { exact: true }).fill("मला मदत हवी आहे.");
+    await p
+      .locator('p[lang="en-US"]')
+      .filter({ hasText: "I need help." })
+      .waitFor();
+    await p.getByLabel("Speak or type in").selectOption("0");
+    await p.getByLabel("Translate into").selectOption("1");
     const consent = p.getByLabel("Allow one on-device microphone session");
     const start = p.getByRole("button", { name: "Start microphone" });
     await p.evaluate(() => {

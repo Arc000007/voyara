@@ -1,3 +1,4 @@
+import { safetyBrief } from "../../intelligence/safety";
 import {
   load,
   append,
@@ -105,6 +106,16 @@ export async function POST(req: Request) {
   if (chat && chat.revision !== data.revision) return conflict();
   const previous = chat?.turns.at(-1);
   const { question, provider, destination } = data;
+  try {
+    const brief = await safetyBrief(question, started);
+    if (brief)
+      return Response.json(brief, { headers: { "Cache-Control": "no-store" } });
+  } catch {
+    return Response.json(
+      { error: "Local reports unavailable. Current conditions unknown." },
+      { status: 503 },
+    );
+  }
   const { arrival, departure, guests, budget } = input.parse({
     ...previous?.stay,
     ...raw,
