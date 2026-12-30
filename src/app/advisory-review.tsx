@@ -1,4 +1,5 @@
 "use client";
+import NewsImport from "./news-import";
 import { useState, useRef } from "react";
 import { cities, sectors, categories } from "./cities";
 import { classify, sourceHost } from "./advisory";
@@ -7,6 +8,7 @@ export default function Review() {
     [source, sourceChange] = useState(""),
     [category, choose] = useState(""),
     [critical, mark] = useState(false);
+  const [reported, setReported] = useState("");
   const review = useRef<HTMLInputElement>(null);
   const { topics, critical: signal } = classify(headline);
   const host = sourceHost(source);
@@ -16,6 +18,17 @@ export default function Review() {
   return (
     <details>
       <summary>Publish a report</summary>
+      <NewsImport
+        select={(row) => {
+          review.current?.form?.reset();
+          invalidate();
+          headlineChange(row.headline);
+          sourceChange(row.source);
+          setReported(row.reported);
+          choose("");
+          mark(false);
+        }}
+      />
       <form
         method="post"
         action="/actions"
@@ -52,7 +65,13 @@ export default function Review() {
         </label>
         <label>
           Reported at (UTC)
-          <input required type="datetime-local" name="reported" />
+          <input
+            required
+            type="datetime-local"
+            name="reported"
+            value={reported}
+            onChange={(e) => setReported(e.target.value)}
+          />
         </label>
         <div className="advisory-suggestion" aria-live="polite">
           <strong>Local review cues</strong>
