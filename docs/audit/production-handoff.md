@@ -1,0 +1,26 @@
+# Voyara release handoff
+
+Base ff4ae73, migration 0019. The local acceptance runs use synthetic data only. No live service is authorized by these checks. Never submit API keys, private keys, login links, real QR codes, raw incident data or original credentials with a review.
+
+| Group | Local result | Decision or resource still needed |
+|---|---|---|
+| V02 digital ID | Simulated camera, image, expiry and replay checks passed. Unknown codes remain rejected. | Supply two synthetic legacy payload examples and their field, issuer, expiry and revocation rules. Test permission grant, denial, scan and retry on a phone. |
+| V04 emergency desk | Assigned browser delivery, separate acknowledgement, escalation, location removal and resolution passed. | Name an authorized receiving organization, its test endpoint and acknowledgement rules before any external SOS or police handoff. Agree retention and deletion periods. |
+| V06 access NFTs | Local ERC-721 lifecycle and isolated SPL mint passed. | Combined Anchor and token validator run remains engineering work. Requires compatible local Solana and Anchor tooling, build space and a disposable validator. No funded wallet needed. |
+| V08 reservations | Managed inventory, expiry, concurrency and booking lifecycle passed. | Confirm whether local reservations suffice. Real fulfillment needs an authorized supplier test account and cancellation terms. |
+| V13 vendors | Account-linked masked wallet and replacement detection passed. | Define reviewer responsibilities and acceptable vendor evidence. Confirm sandbox network and refund policy before payment integration. No live transfers. |
+| V15 metadata | Published content resolves via a local CID path. Private evidence is excluded. | Approve fields and permanence before any public pinning. External IPFS availability and independent retrieval still need testing. |
+| V17 heatmap | Aggregate counts, filters and stale data handling passed. | Provide licensed, de-identified Pune data, time range, source, field definitions and permitted use. |
+| V18 news | Topic and urgency suggestions, review and city filtering passed on fixtures. | Identify approved sources, supported cities, attribution and refresh rules. Wider reverse geocoding and live ingestion remain open. |
+| V20 voice | Simulated dictation, consent and fallback passed. | Choose target languages. Test microphone, denial, stop, offline language packs and transcript clearing on intended devices. |
+| V21 safety intelligence | Advisory isolation, drafts and limited phrase translation exercised. Photo checks assess quality only. | Approve data handling, languages and evaluation examples before any external inference. Semantic image interpretation, broader translation and model evaluation remain open. |
+| V22 navigation | Keyboard, menu, two themes, reduced motion, responsive help and offline browser checks passed. | Test installation, keyboard and screen readers on target iOS and Android devices. |
+| V24 sources | Directory mapping, mismatches, duplicates, local quote freshness and wallet replacement passed. | Provide authorized supplier schema, stable property IDs, price validity and stock refresh terms for live availability. |
+| V25 operations | All 19 migrations and an isolated cold restore passed. Origin validation unit tests passed. | Choose deployment and identity hostnames, recovery time, acceptable data loss and alert owner. Deployment, rollback, monitoring and real sign-in remain untested. Email delivery remains paused. |
+| V26 regression | Integrated local suite passed before the new service origins and expanded route assertions. | Engineering must rerun the expanded suite and complete integration, accessibility, load and failure checks before release. |
+
+## Deployment configuration
+
+For local use, defaults remain loopback ports 3000 and 8080. For deployment set VOYARA_ORIGIN and VOYARA_IDENTITY_ORIGIN to canonical HTTPS origins without paths or trailing slashes. Register the application origin plus /auth/callback and the logout destination / in each realm for voyara-web. Configure these through the deployment environment. Never commit real secrets.
+
+Run node scripts/origins-test.mjs with Node 22.18 or later. Follow [the isolated checks](release-evidence.md) and confirm every assertion passes. The route inventory checks specific responses and cannot certify entire workflows. Run node scripts/check-parity.mjs --release as the final gate. Keep release blocked until independent evidence exists for all groups.

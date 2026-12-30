@@ -1,4 +1,6 @@
-# Local release evidence after PR 74
+# Local release evidence for the local workflow review
+
+See [the 14-group handoff](production-handoff.md) for the latest test boundaries.
 
 Scope: synthetic accounts and reservations in a disposable PostgreSQL cluster, Chrome, private Anvil chain 31337 and LiteSVM. No live credentials, agency delivery, supplier booking or financial settlement. The release gate stays closed until the remaining checks are reviewed.
 
@@ -6,13 +8,13 @@ Scope: synthetic accounts and reservations in a disposable PostgreSQL cluster, C
 |---|---|---|
 | V02 | Camera frame from a synthetic stream, image upload, single-use challenge, expiry and replay denial | Approved examples and validation rules for both legacy QR shapes, physical cameras. Unknown codes fail closed. |
 | V03 | Completed-stay reconciliation, disputed 60/40 settlement, deadlines and refund branches on Anvil | Production wallet authorization and durable chain reconciliation are outside this local simulation. |
-| V04 | Queued incidents, escalation, acknowledgement, private images and location removal | External responder authorization and independently confirmed delivery. |
+| V04 | Queued incidents, local desk delivery, escalation, acknowledgement, private images and location removal | External responder authorization and independently confirmed delivery. |
 | V06 | EVM pass lifecycle and separate local SPL mint | Combined Anchor and Token Program run on the target validator. |
-| V08 | Photo, local quote, reservation concurrency and immutable original terms | Verified external payee binding. |
+| V08 | Photo, local quote, reservation concurrency and immutable original terms | A wallet link has been checked locally. External fulfillment and payout remain disabled. |
 | V09 | Withdrawal, stale offer rejection, purchase, resale, ownership, expiry and inventory | [Exchange details](../architecture/market.md). Credits are synthetic. |
-| V13 | Vendor review, enforcement on suspension and denial of suspended escrow replays | Identity-provider and settlement-wallet linkage. |
+| V13 | Vendor review, enforcement on suspension and denial of suspended escrow replays | Reviewed wallet changes tested. External identity and settlement remain pending. |
 | V14 | Access denial, evidence expiry, balanced final decision and replay against a reviewed booking | Real settlement remains disabled. |
-| V15 | Public metadata CID, missing object and stale CID rejection, private images | No public gateway or pinning configured. |
+| V15 | Local CID gateway, missing object and stale CID rejection, private images | No public gateway or pinning configured. |
 | V16 | Test wallet, pool positions, stale offers, fees, resale, volume and pool ranking | Hypothetical annualized fees are not earned yield. |
 | V17 | Sector counts, time bands, colour legend and no-data handling | Required permission and provenance for the Pune workbook remain unknown. |
 | V18 | Confirmed city selection, topic classification, critical flags, source links, expiry | City proximity is limited to three centres. No live news provider. |
@@ -21,8 +23,8 @@ Scope: synthetic accounts and reservations in a disposable PostgreSQL cluster, C
 | V21 | Consent-based local photo quality, itinerary advisory isolation, incident drafts, phrase translation | No semantic photo inference, unrestricted translation or fresh external model evaluation. |
 | V22 | [Navigation, keyboard access and mobile recovery](../architecture/navigation.md) | Screen reader and physical device review. |
 | V23 | Six duty assignments, access boundaries, end-session, suspension, reactivation and erasure | Production identity-provider validation. |
-| V24 | Local stock and directory separation, quote provenance | No authorized supplier mapping, live freshness contract or deduplication feed. |
-| V25 | Readiness checks application tables. All 18 migrations applied. Offline cold copy restored in an isolated drill. | No live monitoring, production upgrade or failover performed. |
+| V24 | Local stock and directory separation, quote provenance | Local directory mapping and duplicate checks passed. No live supplier contract. |
+| V25 | Readiness checks application tables. All 19 migrations applied. Offline cold copy restored in an isolated drill. | No live monitoring, production upgrade or failover performed. |
 | V26 | Browser, account isolation, offline recovery, chain and concurrency suites | External integrations, performance budgets and complete release matrix remain unverified. |
 
 ## Reproduction
