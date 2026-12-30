@@ -1,3 +1,4 @@
+import { IncidentImage } from "./scene";
 import { db } from "./identity";
 export default async function Evidence({
   kind,
@@ -38,15 +39,19 @@ export default async function Evidence({
         >
           <input type="hidden" name="kind" value={kind} />
           <input type="hidden" name="id" value={id} />
-          <label>
-            JPEG or PNG up to 3 MB
-            <input
-              required
-              name="image"
-              type="file"
-              accept="image/jpeg,image/png"
-            />
-          </label>
+          {kind === "incident" ? (
+            <IncidentImage />
+          ) : (
+            <label>
+              JPEG or PNG up to 3 MB
+              <input
+                required
+                name="image"
+                type="file"
+                accept="image/jpeg,image/png"
+              />
+            </label>
+          )}
           <button>Attach private image</button>
         </form>
       )}
