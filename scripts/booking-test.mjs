@@ -86,6 +86,78 @@ try {
   await property.getByText("Publish hotel").click();
   await check(a, "Hotel published");
   await shot(a, "hotels");
+  const duplicate = await post(a, {
+    action: "hotel",
+    name: hotel.toUpperCase().replace(" ", "   "),
+    address: "Test",
+    description: "Test",
+    destination: "Kyoto",
+  });
+  assert.match(duplicate.headers().location, /already/);
+  const badName = "Invalid source " + randomUUID();
+  try {
+    await pg.query(
+      `INSERT INTO "Hotel"(name,destination,address,description,website,published) VALUES($1,'Kyoto','Example','Test','https://invalid.test/',true)`,
+      [badName],
+    );
+    await p.goto(
+      origin + "/dashboard?section=Stays&q=" + encodeURIComponent(badName),
+    );
+    await check(p, "No matching stays");
+  } finally {
+    await pg.query('DELETE FROM "Hotel" WHERE name=$1', [badName]);
+  }
+  const unit = (
+    await pg.query(
+      'SELECT r.id,r.hotel FROM "Room" r JOIN "Hotel" h ON h.id=r.hotel WHERE h.name=$1',
+      [hotel],
+    )
+  ).rows[0];
+  await pg.query(
+    `UPDATE "Room" SET quoted=now()-interval '31 days' WHERE id=$1`,
+    [unit.id],
+  );
+  await p.goto(stays);
+  await check(p, "No matching stays");
+  const stale = await post(p, {
+    action: "reserve",
+    arrival: day(0),
+    departure: day(1),
+    id: unit.id,
+    guests: "1",
+    rate: "3900",
+  });
+  assert.match(stale.headers().location, /availability/);
+  await pg.query('UPDATE "Room" SET quoted=now() WHERE id=$1', [unit.id]);
+  const merchant = randomUUID();
+  await pg.query(`UPDATE "User" SET duty='VENDOR' WHERE id=$1`, [ids[2]]);
+  const synthetic = "0x" + randomUUID().replaceAll("-", "") + "11111111";
+  await pg.query(
+    `INSERT INTO "Wallet"(owner,network,address) VALUES($1,'EVM',$2)`,
+    [ids[2], synthetic],
+  );
+  await pg.query(
+    `INSERT INTO "Vendor"(id,owner,hotel,brand,identity,description) VALUES($1,$2,$3,'Test vendor','Test','Test')`,
+    [merchant, ids[2], unit.hotel],
+  );
+  await a.request.post(origin + "/actions", {
+    headers: { origin },
+    form: { action: "vendorVerify", id: merchant, reason: "Synthetic" },
+    maxRedirects: 0,
+  });
+  await p.goto(stays);
+  await check(p, "Account-linked payee " + synthetic.slice(0, 6) + "…1111");
+  assert.equal(await p.getByText(synthetic, { exact: false }).count(), 0);
+  await pg.query('UPDATE "Wallet" SET address=$2 WHERE owner=$1', [
+    ids[2],
+    synthetic.slice(0, -4) + "2222",
+  ]);
+  await p.goto(stays);
+  await check(p, "Payee unverified");
+  console.log(
+    "Duplicate, directory mismatch, stale quote and wallet replacement checks passed",
+  );
+
   await property.getByText("Edit property").click();
   await property.locator("textarea").fill("Test suite · Balcony and Wi-Fi");
   await property.getByText("Save property").click();

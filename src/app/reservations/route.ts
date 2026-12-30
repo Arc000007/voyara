@@ -1,3 +1,4 @@
+import { usableRate } from "../inventory";
 import sharp from "sharp";
 import { NextResponse } from "next/server";
 import { account, db, origin } from "../identity";
@@ -97,6 +98,20 @@ export async function POST(req: Request) {
           .some((v, i) => !v || v.length > [100, 60, 200, 800][i])
       )
         return invalid();
+      // Serialize normalized-name checks within a destination, including concurrent inserts.
+      await query("SELECT pg_advisory_xact_lock(hashtext($1))", [
+        get("destination"),
+      ]);
+      if (
+        (
+          await query(
+            `SELECT 1 FROM "Hotel" WHERE destination=$1 AND id::text<>$2
+        AND lower(regexp_replace(trim(name),'[[:space:]]+',' ','g'))=lower(regexp_replace(trim($3),'[[:space:]]+',' ','g'))`,
+            [get("destination"), id, get("name")],
+          )
+        ).rowCount
+      )
+        return back("That name already exists. Choose a different name.");
       if (id) {
         const r = await query(
           'UPDATE "Hotel" SET name=$1,destination=$2,address=$3,description=$4,city=$5,amenities=$6,photo=CASE WHEN $9 THEN NULL ELSE coalesce($7,photo) END,revised=now() WHERE id=$8 AND website IS NULL AND destination=$2',
@@ -168,7 +183,7 @@ export async function POST(req: Request) {
         const result = await query(
           `INSERT INTO "Booking"(owner,room,arrival,departure,guests,rate,requests)
  SELECT $1,r.id,$2,$3,$4,r.rate,$7 FROM "Room" r JOIN "Hotel" h ON h.id=r.hotel
- WHERE r.id=$5 AND r.active AND h.published AND h.website IS NULL AND r.rate=$6 AND r.capacity>=$4 RETURNING id`,
+ WHERE r.id=$5 AND r.active AND ${usableRate} AND h.published AND h.website IS NULL AND r.rate=$6 AND r.capacity>=$4 RETURNING id`,
           [owner, start, end, guests, id, get("rate"), get("requests")],
         );
         if (!result.rowCount)

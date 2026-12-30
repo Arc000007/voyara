@@ -9,3 +9,9 @@ The server checks the INR nightly price and locks the room. A PostgreSQL exclusi
 New bookings have an original JSON confirmation recorded on insertion. The database rejects edits to the snapshot, owner, rate or room. Current dates and status can change separately. This confirmation is not evidence of payment. Legacy reservations have no invented snapshot. Erasing a booking deletes its snapshot.
 
 The [booking suite](../../scripts/booking-test.mjs) exercises photo publication, amenities, pricing, requests, receipt immutability, amendment, cancellation, simultaneous requests, check-in and checkout. The [dashboard suite](../../scripts/dashboard-test.mjs) covers vendor review. Verified settlement and supplier mapping remain separate work under #31 and #47.
+
+## Source checks
+
+The five original directory entries are matched by destination, exact name and HTTPS link. Unmapped links are omitted from Stays. Directory data has unknown freshness. No supplier stock is inferred. The administrator route serializes name checks within a destination and rejects duplicate property names after trimming, case folding and collapsing whitespace. A dated local quote expires after 30 days and future-dated quotes are invalid. Save a new room rate to restore visibility. Existing undated local inventory remains clearly labelled. The reservation handler rechecks the same price freshness predicate as search.
+
+Admin verification records a SHA-256 fingerprint of the currently linked EVM address in the vendor review history. Only a matching link on an active reviewed account shows a masked payee. Replacing or removing the wallet hides that association. Suspend and review again to establish a different link. The link is checked when displaying records and does not establish a settlement instruction. The booking suite covers synthetic wallet replacement, stale quotes, duplicate names and invalid source mapping.

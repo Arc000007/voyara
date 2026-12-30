@@ -1,3 +1,4 @@
+import { reviewedPayee } from "./vendor";
 import { db } from "./identity";
 import "./nearby.css";
 import "./safety.css";
@@ -14,6 +15,8 @@ export default async function Vendors({
 }) {
   const { rows } = await db.query(
     `SELECT v.*,h.name,h.destination,u.email,u.status,u.duty,
+ CASE WHEN v.state='Verified' AND u.status='ACTIVE' AND u.duty='VENDOR' THEN ${reviewedPayee} END AS payee,
+ (SELECT left(w.address,6)||'…'||right(w.address,4) FROM "Wallet" w WHERE w.owner=v.owner AND w.network='EVM') AS linked,
 (SELECT round(avg(stars),1) FROM "Rating" WHERE vendor=v.id) AS rating,
 (SELECT count(*) FROM "Rating" WHERE vendor=v.id) AS reviews
 FROM "Vendor" v JOIN "Hotel" h ON v.hotel=h.id JOIN "User" u ON v.owner=u.id
@@ -94,6 +97,13 @@ WHERE b.owner=$1 AND b.status='Completed' AND b.created>=v.verified AND NOT EXIS
           </small>
           <h3>{v.brand}</h3>
           <p>{v.description}</p>
+          {v.state === "Verified" && (
+            <p>
+              {v.payee
+                ? "Account-linked payee · " + v.payee
+                : "Payee unverified"}
+            </p>
+          )}
           <strong>
             {v.rating
               ? v.rating + " / 5 · " + v.reviews + " ratings"
@@ -105,7 +115,8 @@ WHERE b.owner=$1 AND b.status='Completed' AND b.created>=v.verified AND NOT EXIS
           {admin && (
             <>
               <p>
-                {v.email} · {v.status} · {v.duty ?? "No duty"}
+                {v.email} · {v.status} · {v.duty ?? "No duty"} · Current EVM
+                link {v.linked ?? "unavailable"}
               </p>
               {v.history.map(
                 (

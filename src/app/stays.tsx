@@ -1,5 +1,6 @@
 import ReplayStay from "./replay-stay";
-import { availableRooms } from "./inventory";
+import { reviewedPayee } from "./vendor";
+import { availableRooms, knownProperty, usableRate } from "./inventory";
 import { db } from "./identity";
 import { places, src } from "./places";
 import { nights, today, tomorrow, price } from "./dates";
@@ -16,7 +17,7 @@ type Hotel = {
   city: string;
   hasphoto: boolean;
   revised: Date | null;
-  vendor: string | null;
+  vendor: { brand: string; payee: string | null } | null;
 };
 type Room = {
   id: string;
@@ -27,6 +28,7 @@ type Room = {
   active: boolean;
   available: boolean;
   quoted: Date | null;
+  usable?: boolean;
 };
 type Query = {
   destination?: string;
@@ -241,13 +243,17 @@ export async function Stays({
   const hotels: Hotel[] = (
     await db.query(
       `SELECT h.id,h.name,h.address,h.description,h.destination,h.published,h.website,h.city,h.amenities,h.revised,h.photo IS NOT NULL AS hasphoto,
-(SELECT v.brand FROM "Vendor" v JOIN "User" u ON u.id=v.owner WHERE v.hotel=h.id AND v.state='Verified' AND u.duty='VENDOR' AND u.status='ACTIVE') AS vendor
+(SELECT json_build_object('brand',v.brand,'payee',${reviewedPayee}) FROM "Vendor" v JOIN "User" u ON u.id=v.owner WHERE v.hotel=h.id AND v.state='Verified' AND u.duty='VENDOR' AND u.status='ACTIVE') AS vendor
 FROM "Hotel" h WHERE ($1 AND website IS NULL OR NOT $1 AND published) AND ($2='' OR destination=$2) AND (name||' '||address||' '||description||' '||destination||' '||city||' '||array_to_string(amenities,',')) ILIKE '%'||$3||'%' ORDER BY website NULLS FIRST,name`,
       [admin, destination, q],
     )
-  ).rows;
+  ).rows.filter(knownProperty);
   const rooms: Room[] = admin
-    ? (await db.query('SELECT * FROM "Room" ORDER BY label')).rows
+    ? (
+        await db.query(
+          `SELECT r.*,${usableRate} AS usable FROM "Room" r ORDER BY label`,
+        )
+      ).rows
     : valid
       ? await availableRooms(
           arrival,
@@ -256,12 +262,14 @@ FROM "Hotel" h WHERE ($1 AND website IS NULL OR NOT $1 AND published) AND ($2=''
           Number(budget) || 1000000,
         )
       : [];
-  const matches = hotels.filter(
-    (h) =>
-      admin ||
-      (h.website && !budget) ||
-      rooms.some((r) => r.hotel === h.id && r.available),
-  );
+  const matches = hotels
+    .filter((h) => places.some(([place]) => place === h.destination))
+    .filter(
+      (h) =>
+        admin ||
+        (h.website && !budget) ||
+        rooms.some((r) => r.hotel === h.id && r.available),
+    );
   return (
     <div className="stays">
       {admin && (
@@ -353,7 +361,9 @@ FROM "Hotel" h WHERE ($1 AND website IS NULL OR NOT $1 AND published) AND ($2=''
               {h.amenities.length > 0 && <p>{h.amenities.join(" · ")}</p>}
               <small>
                 {h.website
-                  ? "Hotel directory · Availability unknown"
+                  ? "Hotel directory · Availability unknown · " +
+                    new URL(h.website).hostname +
+                    " · Static listing, last check unknown"
                   : "Local inventory · " +
                     (h.revised
                       ? "Updated " + h.revised.toISOString().slice(0, 10)
@@ -362,7 +372,11 @@ FROM "Hotel" h WHERE ($1 AND website IS NULL OR NOT $1 AND published) AND ($2=''
               {!h.website && (
                 <p>
                   {h.vendor
-                    ? "Reviewed vendor · " + h.vendor
+                    ? "Reviewed vendor · " +
+                      h.vendor.brand +
+                      (h.vendor.payee
+                        ? " · Account-linked payee " + h.vendor.payee
+                        : " · Payee unverified")
                     : "No verified vendor"}{" "}
                   · Online payments disabled
                 </p>
@@ -415,6 +429,12 @@ FROM "Hotel" h WHERE ($1 AND website IS NULL OR NOT $1 AND published) AND ($2=''
                   </summary>
                   {admin ? (
                     <>
+                      {!r.usable && (
+                        <p>
+                          Rate hidden. Save a current rate to show this room
+                          again.
+                        </p>
+                      )}
                       <Unit hotel={h.id} r={r} />
                       <Post action="toggle" id={r.id}>
                         <input
@@ -438,7 +458,7 @@ FROM "Hotel" h WHERE ($1 AND website IS NULL OR NOT $1 AND published) AND ($2=''
                         {price(count * r.rate)} total
                       </h3>
                       <p>
-                        Local INR rate{" "}
+                        Administrator-set local INR rate{" "}
                         {r.quoted
                           ? "set " + r.quoted.toISOString().slice(0, 10)
                           : "· date unknown"}
@@ -498,7 +518,7 @@ export async function Bookings({
 }) {
   const rows = (
     await db.query(
-      `SELECT EXISTS(SELECT 1 FROM "Vendor" v JOIN "User" vendor ON vendor.id=v.owner WHERE v.hotel=h.id AND v.state='Verified' AND vendor.status='ACTIVE' AND vendor.duty='VENDOR' AND v.verified<=b.created AND v.owner<>b.owner) AS reviewed,b.id,b.confirmation,b.requests,b.status,b.guests,b.arrival::text,b.departure::text,b.rate,(b.departure-b.arrival)*b.rate AS total,h.name,h.address,r.label,u.email FROM "Booking" b JOIN "Room" r ON r.id=b.room JOIN "Hotel" h ON h.id=r.hotel JOIN "User" u ON u.id=b.owner WHERE ($1 OR b.owner=$2) AND ($3='' OR b.status=$3) AND (h.name||' '||h.destination||' '||b.id::text||' '||u.email) ILIKE '%'||$4||'%' ORDER BY b.created DESC`,
+      `SELECT (SELECT ${reviewedPayee} FROM "Vendor" v JOIN "User" seller ON seller.id=v.owner WHERE v.hotel=h.id AND v.state='Verified' AND seller.status='ACTIVE' AND seller.duty='VENDOR' AND v.verified<=b.created AND v.owner<>b.owner) AS payee,EXISTS(SELECT 1 FROM "Vendor" v JOIN "User" vendor ON vendor.id=v.owner WHERE v.hotel=h.id AND v.state='Verified' AND vendor.status='ACTIVE' AND vendor.duty='VENDOR' AND v.verified<=b.created AND v.owner<>b.owner) AS reviewed,b.id,b.confirmation,b.requests,b.status,b.guests,b.arrival::text,b.departure::text,b.rate,(b.departure-b.arrival)*b.rate AS total,h.name,h.address,r.label,u.email FROM "Booking" b JOIN "Room" r ON r.id=b.room JOIN "Hotel" h ON h.id=r.hotel JOIN "User" u ON u.id=b.owner WHERE ($1 OR b.owner=$2) AND ($3='' OR b.status=$3) AND (h.name||' '||h.destination||' '||b.id::text||' '||u.email) ILIKE '%'||$4||'%' ORDER BY b.created DESC`,
       [admin, owner, params.status || "", params.q || ""],
     )
   ).rows;
@@ -541,6 +561,14 @@ export async function Bookings({
             {b.address} · {b.label}
           </p>
           {admin && <p>{b.email}</p>}
+          {b.reviewed && (
+            <p>
+              {b.payee
+                ? "Account-linked payee · " + b.payee
+                : "Payee unverified"}{" "}
+              · No online payment
+            </p>
+          )}
           {!admin &&
             b.reviewed &&
             ["Completed", "Checked in"].includes(b.status) && (
