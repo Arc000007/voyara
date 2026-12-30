@@ -154,6 +154,21 @@ try {
   ]);
   await p.goto(stays);
   await check(p, "Payee unverified");
+  await pg.query('DELETE FROM "Wallet" WHERE owner=$1', [ids[2]]);
+  await pg.query(
+    `INSERT INTO "Wallet"(owner,network,address) VALUES($1,'EVM',$2)`,
+    [ids[2], synthetic],
+  );
+  await p.goto(stays);
+  await check(p, "Payee unverified");
+  for (const action of ["vendorSuspend", "vendorVerify"])
+    await a.request.post(origin + "/actions", {
+      headers: { origin },
+      form: { action, id: merchant, reason: "New enrollment" },
+      maxRedirects: 0,
+    });
+  await p.goto(stays);
+  await check(p, "Account-linked payee " + synthetic.slice(0, 6) + "…1111");
   console.log(
     "Duplicate, directory mismatch, stale quote and wallet replacement checks passed",
   );
@@ -217,6 +232,30 @@ try {
     (await post(other, { action: "publish", id: b.room })).status(),
     403,
   );
+  for (const offset of [-31, 1]) {
+    await pg.query(
+      `UPDATE "Room" SET quoted=now()+$2*interval '1 day' WHERE id=$1`,
+      [b.room, offset],
+    );
+    const denied = await post(p, {
+      action: "amend",
+      id: b.id,
+      arrival: day(0),
+      departure: day(2),
+      guests: "1",
+    });
+    assert.match(denied.headers().location, /cannot/);
+    assert.equal(
+      (
+        await pg.query(
+          'SELECT departure-arrival AS nights FROM "Booking" WHERE id=$1',
+          [b.id],
+        )
+      ).rows[0].nights,
+      1,
+    );
+  }
+  await pg.query('UPDATE "Room" SET quoted=now() WHERE id=$1', [b.room]);
   await p.getByText("Change dates or guests").click();
   await fill(p, "departure", day(2));
   await click(p, "Update stay");

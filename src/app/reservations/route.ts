@@ -191,7 +191,7 @@ export async function POST(req: Request) {
         message = "Reservation confirmed";
       } else {
         const result = await query(
-          `UPDATE "Booking" b SET arrival=$1,departure=$2,guests=$3 FROM "Room" r,"Hotel" h WHERE b.id=$4 AND b.owner=$5 AND b.status='Confirmed' AND b.arrival>=$6 AND r.id=b.room AND r.capacity>=$3 AND r.active AND h.id=r.hotel AND h.published`,
+          `UPDATE "Booking" b SET arrival=$1,departure=$2,guests=$3 FROM "Room" r,"Hotel" h WHERE b.id=$4 AND b.owner=$5 AND b.status='Confirmed' AND b.arrival>=$6 AND r.id=b.room AND r.capacity>=$3 AND r.active AND h.id=r.hotel AND h.published AND h.website IS NULL AND ${usableRate}`,
           [start, end, guests, id, owner, today()],
         );
         if (!result.rowCount) return back("Reservation cannot be changed.");

@@ -195,6 +195,7 @@ model Evaluation {
 }
 
 model Wallet {
+  enrollment String @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   owner   String @db.Uuid
   user    User   @relation(fields: [owner], references: [id], onDelete: Cascade)
   network String

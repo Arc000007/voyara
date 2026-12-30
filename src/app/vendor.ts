@@ -3,7 +3,7 @@ import { db } from "./identity";
 const fingerprint = "encode(sha256(convert_to(w.address,'UTF8')),'hex')";
 export const reviewedPayee = `(SELECT left(w.address,6)||'…'||right(w.address,4) FROM "Wallet" w
  WHERE w.owner=v.owner AND w.network='EVM' AND w.address ~ '^0x[0-9a-fA-F]{40}$'
- AND w.address !~ '^0x0{40}$' AND v.history->-1->>'walletProof'=${fingerprint})`;
+ AND w.address !~ '^0x0{40}$' AND v.history->-1->>'enrollment'=w.enrollment::text AND v.history->-1->>'walletProof'=${fingerprint})`;
 export async function vendorAction(
   owner: string,
   admin: boolean,
@@ -59,7 +59,7 @@ AND v.state='Verified' AND u.duty='VENDOR' AND u.status='ACTIVE' ON CONFLICT DO 
   return (
     await db.query(
       `UPDATE "Vendor" v SET state=$2,verified=CASE WHEN $2='Verified' THEN now() ELSE NULL END,
-history=history||jsonb_build_array(jsonb_build_object('actor',$3::uuid,'at',now(),'decision',$2::text,'reason',$4::text,'walletProof',(SELECT ${fingerprint} FROM "Wallet" w WHERE w.owner=v.owner AND w.network='EVM' AND $2='Verified')))
+history=history||jsonb_build_array(jsonb_build_object('actor',$3::uuid,'at',now(),'decision',$2::text,'reason',$4::text,'enrollment',(SELECT w.enrollment FROM "Wallet" w WHERE w.owner=v.owner AND w.network='EVM' AND $2='Verified'),'walletProof',(SELECT ${fingerprint} FROM "Wallet" w WHERE w.owner=v.owner AND w.network='EVM' AND $2='Verified')))
 WHERE v.id=$1 AND v.state<>$2 AND ($2='Suspended' OR EXISTS (SELECT 1 FROM "User" u WHERE u.id=v.owner AND u.status='ACTIVE' AND u.duty='VENDOR'))`,
       [id, verify ? "Verified" : "Suspended", owner, reason],
     )
