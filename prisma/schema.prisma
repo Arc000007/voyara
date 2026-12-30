@@ -29,6 +29,7 @@ enum AccountStatus {
 }
 
 model User {
+  incidents Incident[]
   passports       Passport[]
   wallets         Wallet[]
   accessZone      Int            @default(1)
@@ -223,4 +224,20 @@ model Advisory {
 
   @@unique([city, source, headline])
   @@index([reported])
+}
+
+model Incident {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  owner        String    @db.Uuid
+  user         User      @relation(fields: [owner], references: [id], onDelete: Cascade)
+  kind         String
+  note         String
+  location     String?
+  operator     String?   @db.Uuid
+  created      DateTime  @default(now()) @db.Timestamptz
+  acknowledged DateTime? @db.Timestamptz
+  escalated    DateTime? @db.Timestamptz
+  resolved     DateTime? @db.Timestamptz
+
+  @@index([operator])
 }
