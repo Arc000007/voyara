@@ -667,6 +667,42 @@ try {
   const incident = (
     await pg.query('SELECT id FROM "Incident" WHERE owner=$1', [ids[0]])
   ).rows[0].id;
+  const evidencePanel = p
+    .locator("details")
+    .filter({
+      has: p.locator("input[name=kind][value=incident]"),
+    })
+    .last();
+  await evidencePanel.locator("summary").click();
+  const consentPhoto = evidencePanel.getByRole("checkbox");
+  assert.equal(await consentPhoto.isChecked(), false);
+  const sample = await p.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 32;
+    canvas.getContext("2d").fillRect(0, 0, 32, 32);
+    return canvas.toDataURL().split(",")[1];
+  });
+  await evidencePanel.locator("input[name=image]").setInputFiles({
+    name: "synthetic.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(sample, "base64"),
+  });
+  assert.equal(await evidencePanel.getByRole("status").textContent(), "");
+  await consentPhoto.check();
+  await check(evidencePanel, "Insufficient image detail.");
+  await consentPhoto.uncheck();
+  assert.equal(await evidencePanel.getByRole("status").textContent(), "");
+  const countImages = async () =>
+    (await pg.query('SELECT id FROM "Evidence" WHERE incident=$1', [incident]))
+      .rows;
+  assert.equal((await countImages()).length, 0);
+  await click(evidencePanel, "Attach private image");
+  await check(p, "Evidence attached.");
+  const [attached] = await countImages();
+  const imageUrl = origin + "/api/evidence?id=" + attached.id;
+  assert.equal((await other.request.get(imageUrl)).status(), 404);
+  assert.equal((await p.request.get(imageUrl)).status(), 200);
+  console.log("Incident photo consent, private upload and isolation passed");
   const transition = (actor, action) =>
     post(actor, { id: incident, action, operator: operatorId });
   assert.equal((await transition(operator, "acknowledge")).status(), 403);
@@ -919,13 +955,11 @@ try {
     });
     await travel("Planner");
     await p.getByLabel("Allow one local photo check").check();
-    await p
-      .getByLabel("Check a photo")
-      .setInputFiles({
-        name: "receipt.png",
-        mimeType: "image/png",
-        buffer: qrImage,
-      });
+    await p.getByLabel("Check a photo").setInputFiles({
+      name: "receipt.png",
+      mimeType: "image/png",
+      buffer: qrImage,
+    });
     await check(p, "QR detected.");
     assert.equal(await p.getByText(code, { exact: false }).count(), 0);
     await travel("Passport");
