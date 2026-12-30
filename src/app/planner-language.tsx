@@ -1,4 +1,5 @@
 "use client";
+import LocalTranslation from "./local-translation";
 import { useState, useRef, useEffect } from "react";
 const phrases = [
   [
@@ -202,6 +203,14 @@ export function Assistant() {
         {text &&
           (translation ?? "Phrase unavailable. Choose a listed expression.")}
       </p>
+      {text.trim() && !translation && !active && from !== to && (
+        <LocalTranslation
+          key={JSON.stringify([from, to, text])}
+          source={codes[from]}
+          target={codes[to]}
+          text={text}
+        />
+      )}
       <label className="plan-consent">
         <input
           type="checkbox"
