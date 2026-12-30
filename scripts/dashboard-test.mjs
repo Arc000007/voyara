@@ -279,6 +279,15 @@ try {
     const metadata = origin + "/api/metadata?hotel=" + propertyId;
     const published = await p.request.get(metadata);
     assert.match(published.headers()["x-content-cid"], /^bafkrei/);
+    const path = published.headers()["x-ipfs-path"];
+    assert.equal(path, "/ipfs/" + published.headers()["x-content-cid"]);
+    const raw = await p.request.get(origin + path);
+    assert.equal(raw.status(), 200);
+    assert.deepEqual(await raw.body(), await published.body());
+    assert.equal(
+      (await p.request.get(origin + "/ipfs/malformed")).status(),
+      400,
+    );
     const pinned = metadata + "&cid=" + published.headers()["x-content-cid"];
     assert.equal((await p.request.get(pinned)).status(), 200);
     assert.equal(
@@ -372,6 +381,7 @@ try {
     await fill(a, "reason", "Review required");
     await click(a, "Suspend vendor");
     await check(a, "Suspended · Kyoto");
+    assert.equal((await p.request.get(origin + path)).status(), 410);
     assert.equal((await p.request.get(pinned)).status(), 410);
 
     assert.equal((await splitReplay()).status(), 403);
@@ -568,6 +578,20 @@ try {
   assert.equal((await transition(operator, "resolve")).status(), 403);
   await operator.goto(origin + "/dashboard?section=Help");
   await check(operator, "18.50000,73.90000");
+  await p.waitForFunction(async () =>
+    (await (await fetch("/api/alerts")).json()).some((e) =>
+      e.title.includes("Delivered to local desk"),
+    ),
+  );
+  assert.equal((await transition(other, "delivered")).status(), 403);
+  const delivery = (
+    await pg.query(
+      'SELECT delivered,acknowledged FROM "Incident" WHERE id=$1',
+      [incident],
+    )
+  ).rows[0];
+  assert.ok(delivery.delivered);
+  assert.equal(delivery.acknowledged, null);
   await click(operator, "Acknowledge");
   await check(operator, "Operator acknowledged");
   await travel("Help");

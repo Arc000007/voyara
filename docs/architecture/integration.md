@@ -6,7 +6,7 @@ This is an engineering preview. No money moves, no responder is notified, and no
 
 In Bookings, open a dispute on a checked-in or completed stay with a reviewed vendor. Participants see the recorded policy and amount. An administrator can record one balanced refund and vendor split. This local decision does not execute a contract settlement. Each authorized contributor can upload one re-encoded image to the relevant incident, complaint or dispute. Only authorized participants and admins may retrieve it. Downloads expire after 30 days. Expired bytes are removed on later uploads, not on a scheduled retention job.
 
-Published managed properties have downloadable JSON metadata for the property, active rooms, reviewed brand and cancellation policy. The download exposes a CIDv1 raw block identifier. Supplying a different cid query parameter returns 410. There is no external IPFS publishing, pinning or public gateway. Private evidence never belongs in that metadata.
+Published managed properties have downloadable JSON metadata for the property, active rooms, reviewed brand and cancellation policy. The download exposes a CIDv1 raw block identifier. Supplying a different cid query parameter returns 410. Migration 0019 registers the current public CID per property. The local /ipfs/[cid] handler rebuilds the public bytes and checks integrity. Invalid identifiers return 400, missing or unpublished entries return 404 and changed content returns 410 until the index is refreshed. There is no external IPFS publishing, pinning or public gateway. Private evidence never belongs in that metadata.
 
 ## Market and sandbox checkout
 
