@@ -278,20 +278,31 @@ export async function Board({
           <Navigation fill="currentColor" />
           Voyara
         </Link>
+        <a
+          className="desk-shortcut"
+          href={url("Help")}
+          aria-label="Local help desk"
+          aria-current={tab === "Help" ? "page" : undefined}
+        >
+          <ShieldCheck aria-hidden="true" size={18} />
+          Help
+        </a>
         <nav aria-label="Dashboard">
-          {links.map((t) => {
-            const Icon = tabs[t];
-            return (
-              <a
-                key={t}
-                aria-current={t === tab ? "page" : undefined}
-                href={url(t)}
-              >
-                <Icon />
-                {t}
-              </a>
-            );
-          })}
+          {links
+            .filter((t) => t !== "Help")
+            .map((t) => {
+              const Icon = tabs[t];
+              return (
+                <a
+                  key={t}
+                  aria-current={t === tab ? "page" : undefined}
+                  href={url(t)}
+                >
+                  <Icon />
+                  {t}
+                </a>
+              );
+            })}
         </nav>
         <form action="/auth/logout" method="post">
           <button>
@@ -300,7 +311,7 @@ export async function Board({
           </button>
         </form>
       </aside>
-      <main>
+      <main id="content" tabIndex={-1}>
         <div className="bar">
           <div>
             <small>{admin ? "ADMIN CONSOLE" : "TRAVELLER"}</small>
@@ -342,7 +353,9 @@ export async function Board({
           />
         )}
         {tab === "Alerts" && <Alerts admin={admin} />}
-        {tab === "Market" && <Market owner={user.id} admin={admin} />}
+        {tab === "Market" && (
+          <Market owner={user.id} admin={admin} sort={params.q} />
+        )}
         {tab === "Planner" && !admin && <Planner owner={user.id} />}
         {tab === "Disputes" && <Disputes owner={user.id} admin={admin} />}
         {tab === "Help" && (

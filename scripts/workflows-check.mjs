@@ -65,17 +65,56 @@ export async function workflows({
   const market = (page, action, extra = {}) =>
     page.request.post(origin + "/api/market", {
       headers: { origin },
-      form: { ...b, action, ...extra },
+      form: { ...b, guests: "1", action, ...extra },
       maxRedirects: 0,
     });
   await market(p, "claim");
   await market(other, "claim");
+  assert.equal((await market(a, "claim")).status(), 403);
+  await market(p, "claim");
+  await market(p, "favorite", { city: "Kyoto" });
+  await market(p, "deposit", { city: "Kyoto", amount: "500" });
+  await market(p, "remove", { city: "Kyoto", amount: "600" });
+  assert.equal(
+    (
+      await pg.query('SELECT balance FROM "MarketWallet" WHERE owner=$1', [
+        ids[0],
+      ])
+    ).rows[0].balance,
+    9500,
+  );
+  await travel("Market");
+  await check(p, "Pool leaderboard");
+  await check(p, "500 deposited · Illustrative APR");
+  await market(p, "remove", { city: "Kyoto", amount: "500" });
+  await market(p, "checkout", { amount: "200", outcome: "decline" });
+  await market(p, "checkout", { amount: "1", outcome: "approve" });
+  assert.equal(
+    (
+      await pg.query('SELECT 1 FROM "SandboxCharge" WHERE booking=$1', [
+        b.booking,
+      ])
+    ).rowCount,
+    0,
+  );
   await market(p, "checkout", { amount: "200", outcome: "approve" });
   await travel("Market");
   await check(p, "Simulated approval");
   await market(p, "refund");
   await market(p, "convert");
   await market(p, "list", { amount: "500" });
+  const stale = (
+    await pg.query('SELECT offer FROM "MarketTicket" WHERE booking=$1', [
+      b.booking,
+    ])
+  ).rows[0].offer;
+  assert.equal((await market(other, "withdraw")).status(), 403);
+  await market(p, "withdraw");
+  await market(p, "list", { amount: "500" });
+  assert.equal(
+    (await market(other, "buy", { offer: stale, amount: "500" })).status(),
+    403,
+  );
   const offer = (
     await pg.query('SELECT offer FROM "MarketTicket" WHERE booking=$1', [
       b.booking,
@@ -104,5 +143,31 @@ export async function workflows({
     ).rows[0].balance,
     10495,
   );
-  console.log("Checkout, refund and ticket transfer passed");
+  await travel("Market");
+  await check(p, "My ownership history");
+  await check(p, "Credit 495 after 5 fee");
+  const next = (
+    await pg.query('SELECT bought FROM "MarketSale" WHERE sold=$1', [b.booking])
+  ).rows[0].bought;
+  await market(other, "list", { booking: next, amount: "300" });
+  const resell = (
+    await pg.query('SELECT offer FROM "MarketTicket" WHERE booking=$1', [next])
+  ).rows[0].offer;
+  assert.ok(resell);
+  await market(p, "buy", { booking: next, amount: "300", offer: resell });
+  const last = (
+    await pg.query('SELECT bought FROM "MarketSale" WHERE sold=$1', [next])
+  ).rows[0].bought;
+  await pg.query(
+    'UPDATE "Booking" SET arrival=CURRENT_DATE-3,departure=CURRENT_DATE-2 WHERE id=$1',
+    [last],
+  );
+  assert.match(
+    (await market(p, "list", { booking: last, amount: "100" })).headers()
+      .location,
+    /expired/,
+  );
+  console.log(
+    "Wallet, liquidity, checkout, withdrawal, resale, fee, expiry and replay passed",
+  );
 }
