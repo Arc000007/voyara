@@ -68,7 +68,7 @@ footer a {
 }
 nav a:hover,
 footer a:hover {
-  color: #3789ee;
+  color: var(--action);
 }
 .actions {
   justify-self: end;

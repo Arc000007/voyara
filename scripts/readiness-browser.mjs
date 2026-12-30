@@ -258,7 +258,11 @@ try {
       await db.end();
     }
   } else console.log("Dashboard fixture skipped outside isolated PostgreSQL");
-  console.log("Accessibility rule failures across screens", issues);
+  assert.equal(
+    issues,
+    0,
+    "Accessibility failures on public or traveller screens",
+  );
   await page.context().setOffline(true);
   await page.goto(origin + "/dashboard");
   assert.equal(
