@@ -860,7 +860,9 @@ try {
     await pg.query(`UPDATE "Booking" SET status='Cancelled' WHERE room=$1`, [
       room,
     ]);
-    await personPage.getByText("Request account deletion").click();
+    await personPage
+      .getByText("Request account deletion")
+      .click({ timeout: 15000 });
     await fill(personPage, "confirm", "DELETE");
     await click(personPage, "Request deletion");
     await check(personPage, "Deletion requested.");

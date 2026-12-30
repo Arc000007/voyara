@@ -1,3 +1,4 @@
+import sharp from "sharp";
 import { NextResponse } from "next/server";
 import { account, db, origin } from "../identity";
 import { places } from "../places";
@@ -49,26 +50,62 @@ export async function POST(req: Request) {
     let message = "",
       owner = user.id;
     if (action === "hotel") {
+      const amenities = Array.from(
+        new Set(
+          get("amenities")
+            .split(",")
+            .map((s) => s.trim())
+            .filter(Boolean),
+        ),
+      );
+      if (
+        amenities.length > 15 ||
+        amenities.some((a) => a.length > 45) ||
+        get("city").length > 80
+      )
+        return invalid();
+      const image = data.get("photo");
+      let photo: Buffer | null = null;
+      if (image instanceof File && image.size) {
+        if (image.size > 3 * 1024 * 1024)
+          return back("Choose a JPEG or PNG under 3 MB.");
+        const source = sharp(Buffer.from(await image.arrayBuffer()), {
+          limitInputPixels: 16000000,
+        });
+        const meta = await source.metadata();
+        if (meta.format !== "jpeg" && meta.format !== "png")
+          return back("Choose a JPEG or PNG.");
+        photo = await source
+          .rotate()
+          .resize(1200, 800, { fit: "inside", withoutEnlargement: true })
+          .jpeg({ quality: 82 })
+          .toBuffer();
+      }
       const fields = [
         get("name"),
         get("destination"),
         get("address"),
         get("description"),
+        get("city"),
+        amenities,
+        photo,
       ];
       if (
         !places.some((p) => p[0] === fields[1]) ||
-        fields.some((v, i) => !v || v.length > [100, 60, 200, 800][i])
+        fields
+          .slice(0, 4)
+          .some((v, i) => !v || v.length > [100, 60, 200, 800][i])
       )
         return invalid();
       if (id) {
         const r = await query(
-          'UPDATE "Hotel" SET name=$1,destination=$2,address=$3,description=$4 WHERE id=$5 AND website IS NULL AND destination=$2',
-          [...fields, id],
+          'UPDATE "Hotel" SET name=$1,destination=$2,address=$3,description=$4,city=$5,amenities=$6,photo=CASE WHEN $9 THEN NULL ELSE coalesce($7,photo) END,revised=now() WHERE id=$8 AND website IS NULL AND destination=$2',
+          [...fields, id, get("removePhoto") === "yes"],
         );
         if (!r.rowCount) return deny();
       } else
         await query(
-          'INSERT INTO "Hotel"(name,destination,address,description) VALUES($1,$2,$3,$4)',
+          'INSERT INTO "Hotel"(name,destination,address,description,city,amenities,photo,revised) VALUES($1,$2,$3,$4,$5,$6,$7,now())',
           fields,
         );
       message = "Property saved";
@@ -94,11 +131,11 @@ export async function POST(req: Request) {
         return invalid();
       const r = id
         ? await query(
-            `UPDATE "Room" SET label=$1,capacity=$2,rate=$3 WHERE id=$4 AND NOT EXISTS(SELECT 1 FROM "Booking" WHERE room=$4 AND status IN ('Confirmed','Checked in') AND guests>$2) RETURNING id`,
+            `UPDATE "Room" SET label=$1,capacity=$2,rate=$3,quoted=now() WHERE id=$4 AND NOT EXISTS(SELECT 1 FROM "Booking" WHERE room=$4 AND status IN ('Confirmed','Checked in') AND guests>$2) RETURNING id`,
             [...fields, id],
           )
         : await query(
-            'INSERT INTO "Room"(label,capacity,rate,hotel) SELECT $1,$2,$3,id FROM "Hotel" WHERE id=$4 AND website IS NULL RETURNING id',
+            'INSERT INTO "Room"(label,capacity,rate,hotel,quoted) SELECT $1,$2,$3,id,now() FROM "Hotel" WHERE id=$4 AND website IS NULL RETURNING id',
             [...fields, get("hotel")],
           );
       if (!r.rowCount)
@@ -119,14 +156,20 @@ export async function POST(req: Request) {
       const start = get("arrival"),
         end = get("departure"),
         guests = Number(get("guests"));
-      if (!nights(start, end) || !Number.isInteger(guests) || guests < 1)
+      if (
+        !nights(start, end) ||
+        !Number.isInteger(guests) ||
+        guests < 1 ||
+        guests > 20 ||
+        get("requests").length > 400
+      )
         return invalid();
       if (action === "reserve") {
         const result = await query(
-          `INSERT INTO "Booking"(owner,room,arrival,departure,guests,rate)
- SELECT $1,r.id,$2,$3,$4,r.rate FROM "Room" r JOIN "Hotel" h ON h.id=r.hotel
+          `INSERT INTO "Booking"(owner,room,arrival,departure,guests,rate,requests)
+ SELECT $1,r.id,$2,$3,$4,r.rate,$7 FROM "Room" r JOIN "Hotel" h ON h.id=r.hotel
  WHERE r.id=$5 AND r.active AND h.published AND h.website IS NULL AND r.rate=$6 AND r.capacity>=$4 RETURNING id`,
-          [owner, start, end, guests, id, get("rate")],
+          [owner, start, end, guests, id, get("rate"), get("requests")],
         );
         if (!result.rowCount)
           return back("Price or availability changed. Search again.", "Stays");

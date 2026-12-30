@@ -113,6 +113,10 @@ model Event {
 }
 
 model Hotel {
+  amenities String[] @default([])
+  city String @default("")
+  photo Bytes?
+  revised DateTime? @db.Timestamptz
   vendors Vendor[]
   id          String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   name        String
@@ -127,6 +131,7 @@ model Hotel {
 }
 
 model Room {
+  quoted DateTime? @db.Timestamptz
   id       String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   hotel    String    @db.Uuid
   property Hotel     @relation(fields: [hotel], references: [id])
@@ -140,6 +145,8 @@ model Room {
 }
 
 model Booking {
+  requests String @default("")
+  confirmation Json?
   rating Rating?
   id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   owner     String   @db.Uuid
