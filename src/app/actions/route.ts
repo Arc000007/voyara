@@ -1,3 +1,4 @@
+import { complaint } from "../complaint";
 import { cities, sectors, categories } from "../cities";
 import { accessZones, duties, zones } from "../access";
 import { NextResponse } from "next/server";
@@ -27,6 +28,10 @@ export async function POST(req: Request) {
     return invalid();
   const owner = user.id;
   try {
+    if (action.startsWith("case")) {
+      const message = await complaint(user, field);
+      return message ? back(message) : denied();
+    }
     if (action === "reportIncident") {
       if (admin) return denied();
       const kind = field("kind"),
@@ -236,6 +241,7 @@ export async function POST(req: Request) {
           }
           if (!requesting) {
             for (const table of [
+              "Complaint",
               "Incident",
               "Trip",
               "Wallet",

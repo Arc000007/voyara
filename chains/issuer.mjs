@@ -100,6 +100,30 @@ try {
   await passes.waitForDeployment();
   const deployment = { address: contract.target, issuer: signer.address };
   async function handle({ action, visit, previous, accessZone }) {
+    if (action === "fileComplaint" || action === "verifyComplaint") {
+      if (!/^0x[0-9a-f]{64}$/.test(visit.ref)) throw Error();
+      let hash = visit.hash;
+      if (action === "fileComplaint") {
+        const tx = await signer.sendTransaction({
+          to: signer.address,
+          data: visit.ref,
+        });
+        await tx.wait();
+        hash = tx.hash;
+      }
+      if (!/^0x[0-9a-f]{64}$/.test(hash)) throw Error();
+      const tx = await provider.getTransaction(hash);
+      const receipt = await provider.getTransactionReceipt(hash);
+      if (
+        !tx ||
+        tx.from !== signer.address ||
+        tx.to !== signer.address ||
+        tx.data !== visit.ref ||
+        receipt?.status !== 1
+      )
+        throw Error();
+      return { hash, block: receipt.blockNumber };
+    }
     if (action === "deployment") return deployment;
     if (visit.contract !== deployment.address) throw Error();
     const inspect = (v) => inspectVisit(provider, deployment, v);

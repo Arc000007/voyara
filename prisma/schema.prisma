@@ -29,6 +29,7 @@ enum AccountStatus {
 }
 
 model User {
+  complaints Complaint[]
   incidents Incident[]
   passports       Passport[]
   wallets         Wallet[]
@@ -240,4 +241,24 @@ model Incident {
   resolved     DateTime? @db.Timestamptz
 
   @@index([operator])
+}
+
+model Complaint {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  owner       String   @db.Uuid
+  user        User     @relation(fields: [owner], references: [id], onDelete: Cascade)
+  officer     String?  @db.Uuid
+  created     DateTime @default(now()) @db.Timestamptz
+  category    String
+  priority    String
+  description String
+  location    String
+  contact     String
+  evidence    String
+  state       String   @default("Submitted")
+  history     Json     @default("[]")
+  receipt     String?
+
+  @@index([owner])
+  @@index([officer])
 }
