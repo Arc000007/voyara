@@ -308,6 +308,52 @@ try {
   await fill(p, "phone", "5550100123");
   await click(p, "Save contact");
   await check(p, "5550100123");
+  const operator = await fixture("USER", "Operator");
+  const operatorId = ids.at(-1);
+  await pg.query(`UPDATE "User" SET duty='OPERATOR' WHERE id=$1`, [operatorId]);
+  await travel("Help");
+  await check(p, "Call Local contact");
+  await p.evaluate(() =>
+    Object.defineProperty(navigator, "geolocation", {
+      value: {
+        getCurrentPosition: (ok) =>
+          ok({ coords: { latitude: 18.5, longitude: 73.9 } }),
+      },
+    }),
+  );
+  await click(p, "Attach GPS once");
+  await check(p, "Remove GPS point");
+  await click(p, "Queue local report");
+  await check(p, "Panic · Queued");
+  const incident = (
+    await pg.query('SELECT id FROM "Incident" WHERE owner=$1', [ids[0]])
+  ).rows[0].id;
+  const transition = (actor, action) =>
+    post(actor, { id: incident, action, operator: operatorId });
+  assert.equal((await transition(operator, "acknowledge")).status(), 403);
+  assert.equal((await transition(other, "dispatch")).status(), 403);
+  await click(p, "Escalate");
+  await check(p, "Panic · Queued · Escalated");
+  await admin("Help");
+  await a.locator("select[name=operator]").selectOption(operatorId);
+  await click(a, "Assign operator");
+  await check(a, "Panic · Assigned");
+  assert.equal((await transition(operator, "resolve")).status(), 403);
+  await operator.goto(origin + "/dashboard?section=Help");
+  await check(operator, "18.50000,73.90000");
+  await click(operator, "Acknowledge");
+  await check(operator, "Operator acknowledged");
+  await travel("Help");
+  await check(p, "Operator acknowledged");
+  await click(p, "Remove location");
+  await check(p, "Report updated");
+  await click(operator, "Resolve");
+  await travel("Help");
+  await check(p, "Panic · Resolved");
+  assert.equal(await p.getByText("18.50000,73.90000").count(), 0);
+  console.log(
+    "Incident dispatch, operator scope, escalation, location removal and resolution passed",
+  );
   await travel("Account");
   await fill(p, "name", "Riley");
   await p.locator("select[name=zone]").selectOption("UTC");
