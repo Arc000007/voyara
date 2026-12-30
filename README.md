@@ -2,7 +2,7 @@
 
 Tourist safety, digital identity and travel management by Archit Bagad.
 
-Today the application supports authenticated dashboards, hotel reservations and a travel assistant. Blockchain credentials, emergency coordination and geofencing are planned. This build does not dispatch emergency assistance or file official reports.
+The [local preview](docs/architecture/integration.md) includes traveller and admin dashboards, bookings, ticket exchange, itinerary planning, personal geofences and local blockchain receipts. Emergency coordination, e-FIR, checkout and settlement are simulations. No external responders, police or payment services are contacted.
 
 [Roadmap](docs/roadmap.md) · [Feature coverage](docs/audit/feature-parity.md) · [Original audit](docs/audit/original-project-audit.md) · [Blockchain readiness](docs/audit/blockchain-readiness.md) · [Architecture](docs/architecture/system-design.md) · [Decisions](docs/decisions/README.md) · [Quality checks](CONTRIBUTING.md) · [Security](SECURITY.md)
 
