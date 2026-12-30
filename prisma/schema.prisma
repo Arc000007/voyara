@@ -29,6 +29,9 @@ enum AccountStatus {
 }
 
 model User {
+  marketWallet MarketWallet?
+  alerts AlertRead[]
+  files Evidence[]
   vendor Vendor?
   complaints Complaint[]
   incidents Incident[]
@@ -69,6 +72,9 @@ model Session {
 }
 
 model Trip {
+    itinerary Json @default("[]")
+  revision Int @default(0)
+
   id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   owner       String   @db.Uuid
   user        User     @relation(fields: [owner], references: [id], onDelete: Cascade)
@@ -145,6 +151,11 @@ model Room {
 }
 
 model Booking {
+  marketTicket MarketTicket?
+  sandboxCharge SandboxCharge?
+  marketSale MarketSale? @relation("SoldStay")
+  marketPurchase MarketSale? @relation("BoughtStay")
+  dispute Dispute?
   requests String @default("")
   confirmation Json?
   rating Rating?
@@ -238,6 +249,7 @@ model Advisory {
 }
 
 model Incident {
+  files Evidence[]
   id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   owner        String    @db.Uuid
   user         User      @relation(fields: [owner], references: [id], onDelete: Cascade)
@@ -254,6 +266,7 @@ model Incident {
 }
 
 model Complaint {
+  files Evidence[]
   id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   owner       String   @db.Uuid
   user        User     @relation(fields: [owner], references: [id], onDelete: Cascade)
@@ -274,6 +287,7 @@ model Complaint {
 }
 
 model Vendor {
+  disputes Dispute[]
   id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   owner String @unique @db.Uuid
   user User @relation(fields: [owner], references: [id], onDelete: Cascade)
@@ -296,4 +310,83 @@ model Rating {
   stars Int
 
   @@index([vendor])
+}
+
+model Dispute {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  booking String @unique @db.Uuid
+  stay Booking @relation(fields:[booking], references:[id], onDelete:Cascade)
+  vendor String @db.Uuid
+  business Vendor @relation(fields:[vendor], references:[id], onDelete:Cascade)
+  reason String
+  policy String
+  amount Int
+  created DateTime @default(now()) @db.Timestamptz
+  resolved DateTime? @db.Timestamptz
+  decision String?
+  refund Int?
+  payout Int?
+  files Evidence[]
+}
+model Evidence {
+ id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+ dispute String? @db.Uuid
+ complaint String? @db.Uuid
+ incident String? @db.Uuid
+ owner String @db.Uuid
+ user User @relation(fields:[owner],references:[id],onDelete:Cascade)
+ case Dispute? @relation(fields:[dispute],references:[id],onDelete:Cascade)
+ report Complaint? @relation(fields:[complaint],references:[id],onDelete:Cascade)
+ emergency Incident? @relation(fields:[incident],references:[id],onDelete:Cascade)
+ image Bytes
+ created DateTime @default(now()) @db.Timestamptz
+ @@unique([dispute,owner])
+ @@unique([complaint,owner])
+ @@unique([incident,owner])
+}
+model AlertRead {
+ owner String @db.Uuid
+ user User @relation(fields:[owner],references:[id],onDelete:Cascade)
+ event String
+ created DateTime @default(now()) @db.Timestamptz
+ @@id([owner,event])
+}
+
+
+model MarketWallet {
+  owner     String   @id @db.Uuid
+  user      User     @relation(fields: [owner], references: [id], onDelete: Cascade)
+  balance   Int      @default(10000)
+  favorites String[] @default([])
+  positions Json     @default("{}")
+}
+
+model MarketTicket {
+  booking String @id @db.Uuid
+  stay Booking @relation(fields: [booking], references: [id], onDelete: Cascade)
+  token String @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  price Int?
+  offer String? @db.Uuid
+}
+
+model MarketSale {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  sold String? @unique @db.Uuid
+  bought String? @unique @db.Uuid
+  prior Booking? @relation("SoldStay", fields:[sold], references:[id], onDelete:SetNull)
+  next Booking? @relation("BoughtStay", fields:[bought], references:[id], onDelete:SetNull)
+  token String @db.Uuid
+  city String
+  price Int
+  fee Int
+  created DateTime @default(now()) @db.Timestamptz
+}
+
+model SandboxCharge {
+  booking String @id @db.Uuid
+  stay Booking @relation(fields:[booking], references:[id], onDelete:Cascade)
+  receipt String @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  amount Int
+  created DateTime @default(now()) @db.Timestamptz
+  refunded DateTime? @db.Timestamptz
 }
