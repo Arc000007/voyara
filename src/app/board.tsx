@@ -1,3 +1,4 @@
+import Incidents from "./incidents";
 import Safety from "./safety";
 import Zones from "./zones";
 import Nearby from "./nearby";
@@ -54,6 +55,7 @@ const tabs = {
   Nearby: Navigation,
   Zones: ShieldCheck,
   Safety: ShieldCheck,
+  Help: ShieldCheck,
   Passport: ShieldCheck,
   Overview: House,
   Trips: CalendarDays,
@@ -109,6 +111,7 @@ export async function Board({
         "Overview",
         "Intelligence",
         "Safety",
+        "Help",
         "Hotels",
         "Bookings",
         "Travellers",
@@ -120,6 +123,7 @@ export async function Board({
         "Overview",
         "Intelligence",
         "Safety",
+        "Help",
         "Passport",
         "Nearby",
         "Zones",
@@ -305,6 +309,14 @@ export async function Board({
               issuing={user.duty === "ISSUER"}
             />
           )}
+        {tab === "Help" && (
+          <Incidents
+            admin={admin}
+            owner={user.id}
+            contacts={contacts}
+            operator={user.duty === "OPERATOR"}
+          />
+        )}
         {tab === "Safety" && <Safety admin={admin} />}
         {tab === "Zones" && !admin && <Zones />}
         {tab === "Nearby" && !admin && <Nearby />}
@@ -358,6 +370,7 @@ export async function Board({
                         (contacts.length === 1 ? "" : "s")
                       : "Add someone you trust before you leave."}
                   </p>
+                  <a href={url("Help")}>Open help desk →</a>
                   <a href={url("Contacts")}>
                     {contacts.length ? "Manage contacts" : "Add a contact"} →
                   </a>
@@ -736,11 +749,13 @@ export async function Board({
                     {user.duty &&
                       user.duty !== "VERIFIER" &&
                       user.duty !== "ISSUER" &&
+                      user.duty !== "OPERATOR" &&
                       user.duty !== "AUDITOR" && (
                         <p>
                           Assigned duty only. This service is not yet available.
                         </p>
                       )}
+                    <a href={url("Help")}>Open help desk →</a>
                     <a href={url("Contacts")}>Trusted contacts →</a>
                     <Link href="?section=Passport">Digital passport</Link>
                   </section>

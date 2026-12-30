@@ -8,7 +8,7 @@ export default async function Safety({ admin }: { admin: boolean }) {
     `SELECT now() AS checked,id,city,sector,category,headline,source,critical,reported FROM "Advisory" WHERE withdrawn IS NULL AND reported BETWEEN now()-interval '30 days' AND now() ORDER BY reported DESC`,
   );
   return (
-    <section className="near safety">
+    <section className="near safety-brief">
       {admin && (
         <details>
           <summary>Publish a report</summary>
