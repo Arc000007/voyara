@@ -10,7 +10,7 @@ const pool = new Pool({
 export async function GET() {
   try {
     await pool.query(
-      'SELECT u.id,b.confirmation,t.itinerary,m.token,e.created,i.delivered,p.cid,w.enrollment FROM "User" u,"Booking" b,"Trip" t,"MarketTicket" m,"Evidence" e,"Incident" i,"PublicBlock" p,"Wallet" w LIMIT 0',
+      'SELECT u.id,b.confirmation,t.itinerary,m.token,e.created,i.delivered,p.cid,w.enrollment,q.observed,c.counts FROM "User" u,"Booking" b,"Trip" t,"MarketTicket" m,"Evidence" e,"Incident" i,"PublicBlock" p,"Wallet" w,"DirectoryQuote" q,"CrimeMonth" c LIMIT 0',
     );
     return Response.json({ ready: true });
   } catch {
