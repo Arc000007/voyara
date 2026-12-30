@@ -242,6 +242,50 @@ try {
       form,
       maxRedirects: 0,
     });
+  const officer = await fixture("USER", "Officer");
+  const officerId = ids.at(-1);
+  await pg.query(`UPDATE "User" SET duty='OFFICER' WHERE id=$1`, [officerId]);
+  await travel("Complaints");
+  for (const name of ["contact", "location", "description", "evidence"])
+    await fill(p, name, "Synthetic " + name);
+  await click(p, "Submit local complaint");
+  await check(p, "Local blockchain receipt");
+  const caseId = (
+    await pg.query('SELECT id FROM "Complaint" WHERE owner=$1', [ids[0]])
+  ).rows[0].id;
+  const act = (actor, action, note = "") =>
+    post(actor, { id: caseId, action, note, section: "Complaints" });
+  assert.equal((await act(other, "caseComment", "test")).status(), 403);
+  assert.equal((await act(officer, "caseAccept")).status(), 403);
+  await admin("Complaints");
+  await a.locator("select[name=officer]").selectOption(officerId);
+  await click(a, "Assign officer");
+  await check(a, "Case · Assigned");
+  await officer.goto(origin + "/dashboard?section=Complaints");
+  await click(officer, "Accept");
+  await check(officer, "Case · Accepted");
+  await travel("Complaints");
+  await fill(p, "note", "Synthetic update");
+  await click(p, "Comment");
+  await check(p, "Synthetic update");
+  await click(p, "Escalate");
+  await check(p, "My complaint · Escalated");
+  assert.equal((await act(officer, "caseClose")).status(), 403);
+  await act(officer, "caseClose", "Resolved locally");
+  await travel("Complaints");
+  await check(p, "My complaint · Closed");
+  assert.equal((await act(p, "caseComment", "after closure")).status(), 403);
+  await p.locator(".registry article summary").click();
+  await click(p, "Verify receipt");
+  await check(p, "Original filing verified");
+  await pg.query('UPDATE "Complaint" SET description=$1 WHERE id=$2', [
+    "Altered",
+    caseId,
+  ]);
+  assert.match((await act(p, "caseVerify")).headers().location, /mismatch/);
+  console.log(
+    "Local e-FIR privacy, handoff, terminal state and on-chain mismatch checks passed",
+  );
   const report = {
     action: "publishAdvisory",
     section: "Safety",
