@@ -279,6 +279,26 @@ try {
         [ids[0], unitId],
       )
     ).rows[0].id;
+    if (process.env.TEST_PASSPORT === "1") {
+      const replay = (page) =>
+        page.request.post(origin + "/api/escrow", {
+          headers: { origin },
+          data: { id: stayId, amount: 999 },
+        });
+      assert.equal((await replay(other)).status(), 403);
+      await travel("Bookings");
+      await p.getByText("Local escrow replay").click();
+      await click(p, "Run escrow replay");
+      await p
+        .getByText("Verified local payout · 100 test wei")
+        .waitFor({ timeout: 48000 });
+      const result = await (await replay(p)).json();
+      assert.equal(result.payout, 100);
+      await check(p, result.hash);
+      console.log(
+        "Booking ownership, escrow replay and event reconciliation passed",
+      );
+    }
     await travel("Vendors");
     await check(p, "Synthetic vendor");
     assert.equal(

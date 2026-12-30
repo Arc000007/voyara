@@ -1,3 +1,4 @@
+import { settlementService } from "./settlement.mjs";
 import { createServer } from "node:http";
 import { mkdirSync, readFileSync } from "node:fs";
 import { once } from "node:events";
@@ -23,6 +24,15 @@ const compiled = JSON.parse(
     JSON.stringify({
       language: "Solidity",
       sources: {
+        "SimpleVendorRegistry.sol": {
+          content: readFileSync("contracts/SimpleVendorRegistry.sol", "utf8"),
+        },
+        "StandaloneBookingEscrow.sol": {
+          content: readFileSync(
+            "contracts/StandaloneBookingEscrow.sol",
+            "utf8",
+          ),
+        },
         "ZonePass.sol": {
           content: readFileSync("contracts/ZonePass.sol", "utf8"),
         },
@@ -99,7 +109,12 @@ try {
   ).deploy(contract.target);
   await passes.waitForDeployment();
   const deployment = { address: contract.target, issuer: signer.address };
-  async function handle({ action, visit, previous, accessZone }) {
+  let settle;
+  async function handle({ action, visit, previous, accessZone, replay }) {
+    if (action === "replayStay") {
+      settle ??= await settlementService(provider, signer, compiled);
+      return settle(replay);
+    }
     if (action === "fileComplaint" || action === "verifyComplaint") {
       if (!/^0x[0-9a-f]{64}$/.test(visit.ref)) throw Error();
       let hash = visit.hash;
