@@ -1,3 +1,4 @@
+import Evidence from "./evidence";
 import { db } from "./identity";
 import { categories, priorities, digest } from "./complaint";
 import "./nearby.css";
@@ -130,6 +131,13 @@ export default async function Complaints({
                 </p>
               ),
             )}
+            <Evidence
+              kind="complaint"
+              owner={owner}
+              admin={admin || !mine}
+              closed={terminal}
+              id={c.id}
+            />
             {!terminal && (
               <form method="post" action="/actions">
                 {fields(c.id)}

@@ -29,6 +29,32 @@ export async function POST(req: Request) {
     return invalid();
   const owner = user.id;
   try {
+    if (action === "openDispute" && !admin && id) {
+      const reason = field("reason");
+      if (!reason || reason.length > 500) return invalid();
+      const r = await db.query(
+        `INSERT INTO "Dispute"(booking,vendor,reason,policy,amount) SELECT b.id,v.id,$3,'Local arbitration v1 · Split up to the booked amount · No cash settlement',(b.departure-b.arrival)*b.rate FROM "Booking" b JOIN "Room" r ON r.id=b.room JOIN "Vendor" v ON v.hotel=r.hotel JOIN "User" u ON u.id=v.owner WHERE b.id=$1 AND b.owner=$2 AND b.status IN ('Checked in','Completed') AND v.state='Verified' AND v.verified<=b.created AND v.owner<>$2 AND u.duty='VENDOR' AND u.status='ACTIVE' ON CONFLICT DO NOTHING`,
+        [id, owner, reason],
+      );
+      return r.rowCount ? back("Dispute opened.") : denied();
+    }
+    if (action === "resolveDispute" && admin && id) {
+      const refund = Number(field("refund")),
+        decision = field("decision");
+      if (
+        !field("refund") ||
+        !Number.isSafeInteger(refund) ||
+        refund < 0 ||
+        !decision ||
+        decision.length > 500
+      )
+        return invalid();
+      const r = await db.query(
+        'UPDATE "Dispute" SET resolved=now(),decision=$2,refund=$3,payout=amount-$3 WHERE id=$1 AND resolved IS NULL AND amount>=$3',
+        [id, decision, refund],
+      );
+      return r.rowCount ? back("Decision recorded.") : denied();
+    }
     if (action.startsWith("vendor"))
       return (await vendorAction(owner, admin, field))
         ? back("Vendor record updated.")
@@ -246,6 +272,9 @@ export async function POST(req: Request) {
           }
           if (!requesting) {
             for (const table of [
+              "Evidence",
+              "AlertRead",
+              "MarketWallet",
               "Vendor",
               "Complaint",
               "Incident",
