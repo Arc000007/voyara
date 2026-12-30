@@ -1,0 +1,53 @@
+.safety summary {
+  cursor: pointer;
+  color: var(--accent);
+  margin-bottom: 20px;
+}
+.board main .safety details form,
+.brief-tools {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(185px, 100%), 1fr));
+  align-items: end;
+  gap: 14px;
+  margin: 16px 0;
+}
+.safety article {
+  border-top: 1px solid var(--line);
+  padding: 18px 0;
+  margin-top: 12px;
+}
+.safety .urgent {
+  border-left: 4px solid #e67a23;
+  padding: 14px;
+  background: var(--bg);
+  color: var(--ink);
+}
+.sectors {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  max-width: 540px;
+  margin: 20px auto;
+}
+.sectors div {
+  padding: 12px 3px;
+  text-align: center;
+  border-radius: 16px;
+  background: var(--bg);
+}
+.sectors strong {
+  display: block;
+  font-size: 22px;
+}
+.sectors [data-level="1"] {
+  background: #ffe4b8;
+  color: #512710;
+}
+.sectors [data-level="2"] {
+  background: #ffad6b;
+  color: #512710;
+}
+.sectors [data-level="3"] {
+  background: #983718;
+  color: white;
+}

@@ -1,20 +1,9 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import {
-  observe,
-  margin,
-  expiry,
-  stale,
-  type VisitState,
-  type Point,
-} from "./geofence";
+import { observe, margin, expiry, stale, type VisitState } from "./geofence";
 import "./nearby.css";
 import "./zones.css";
-const cities: Record<string, Point> = {
-  Pune: { latitude: 18.5204, longitude: 73.8567 },
-  Kyoto: { latitude: 35.0116, longitude: 135.7681 },
-  Paris: { latitude: 48.8566, longitude: 2.3522 },
-};
+import { cities } from "./cities";
 type Alert = { id: number; title: string; until: number; ack: boolean };
 export default function Zones() {
   const [lat, L] = useState("18.5204"),

@@ -242,6 +242,59 @@ try {
       form,
       maxRedirects: 0,
     });
+  const report = {
+    action: "publishAdvisory",
+    section: "Safety",
+    city: "Pune",
+    sector: "Centre",
+    category: "Crime",
+    headline: "Synthetic notice",
+    source: "https://example.test/news",
+    reported: new Date(Date.now() - 60000).toISOString().slice(0, 16),
+    reviewed: "yes",
+    critical: "yes",
+  };
+  assert.equal((await post(p, report)).status(), 403);
+  assert.match(
+    (await post(a, { ...report, source: "javascript:void(0)" })).headers()
+      .location,
+    /Please/,
+  );
+  assert.match((await post(a, report)).headers().location, /published/);
+  await post(a, {
+    ...report,
+    headline: "Older notice",
+    reported: new Date(Date.now() - 2 * 86400000).toISOString().slice(0, 16),
+  });
+  await travel("Safety");
+  await p.evaluate(() =>
+    Object.defineProperty(navigator, "geolocation", {
+      value: { getCurrentPosition: (_, fail) => fail() },
+    }),
+  );
+  await click(p, "Suggest from GPS");
+  await check(p, "Location unavailable");
+  await click(p, "Confirm city");
+  await check(p, "Critical · Synthetic notice");
+  assert.equal(await p.locator(".sectors strong").nth(4).innerText(), "1");
+  await p.getByLabel("Period").selectOption("7");
+  await check(p, "Older notice");
+  assert.equal(await p.locator(".sectors strong").nth(4).innerText(), "2");
+  await p.getByLabel("Topic").selectOption("Health");
+  await check(p, "No matching reports");
+  await admin("Safety");
+  await click(a, "Confirm city");
+  await click(a, "Withdraw report");
+  await check(a, "Report withdrawn.");
+  await travel("Safety");
+  await click(p, "Confirm city");
+  await check(p, "Current conditions unknown");
+  await p.getByLabel("Period").selectOption("7");
+  await check(p, "Historical");
+  assert.equal(await p.locator(".urgent").count(), 0);
+  console.log(
+    "Advisory authorization, source validation, sector counts, filters, withdrawal and stale data passed",
+  );
   assert.equal(
     (await post(other, { action: "deleteTrip", id: trip.id })).status(),
     403,
@@ -678,6 +731,7 @@ try {
   console.log("Dashboard workflows passed");
 } finally {
   await browser.close();
+  await pg.query('DELETE FROM "Advisory" WHERE author=ANY($1::uuid[])', [ids]);
   await pg.query('DELETE FROM "User" WHERE id=ANY($1::uuid[])', [ids]);
   await pg.end();
 }

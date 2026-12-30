@@ -1,3 +1,4 @@
+import Safety from "./safety";
 import Zones from "./zones";
 import Nearby from "./nearby";
 import Verify from "./verify";
@@ -52,6 +53,7 @@ const tabs = {
   Verify: ShieldCheck,
   Nearby: Navigation,
   Zones: ShieldCheck,
+  Safety: ShieldCheck,
   Passport: ShieldCheck,
   Overview: House,
   Trips: CalendarDays,
@@ -106,6 +108,7 @@ export async function Board({
     ? [
         "Overview",
         "Intelligence",
+        "Safety",
         "Hotels",
         "Bookings",
         "Travellers",
@@ -116,6 +119,7 @@ export async function Board({
     : [
         "Overview",
         "Intelligence",
+        "Safety",
         "Passport",
         "Nearby",
         "Zones",
@@ -301,6 +305,7 @@ export async function Board({
               issuing={user.duty === "ISSUER"}
             />
           )}
+        {tab === "Safety" && <Safety admin={admin} />}
         {tab === "Zones" && !admin && <Zones />}
         {tab === "Nearby" && !admin && <Nearby />}
         {tab === "Passport" && !admin && <Visits owner={user.id} />}

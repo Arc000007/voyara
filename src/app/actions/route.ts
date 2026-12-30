@@ -1,3 +1,4 @@
+import { cities, sectors, categories } from "../cities";
 import { accessZones, duties, zones } from "../access";
 import { NextResponse } from "next/server";
 import { account, db, key, origin } from "../identity";
@@ -26,6 +27,63 @@ export async function POST(req: Request) {
     return invalid();
   const owner = user.id;
   try {
+    if (action === "publishAdvisory" || action === "withdrawAdvisory") {
+      if (!admin) return denied();
+      if (action === "withdrawAdvisory") {
+        if (
+          !id ||
+          !(
+            await db.query(
+              'UPDATE "Advisory" SET withdrawn=now() WHERE id=$1 AND withdrawn IS NULL',
+              [id],
+            )
+          ).rowCount
+        )
+          return invalid();
+        return back("Report withdrawn.");
+      }
+      const city = field("city"),
+        sector = field("sector"),
+        category = field("category"),
+        headline = field("headline"),
+        source = field("source"),
+        reported = Date.parse(field("reported") + "Z");
+      if (
+        !Object.hasOwn(cities, city) ||
+        !sectors.includes(sector) ||
+        !categories.includes(category) ||
+        !headline ||
+        headline.length > 160 ||
+        source.length > 1000 ||
+        !URL.canParse(source) ||
+        !Number.isFinite(reported) ||
+        reported > Date.now() ||
+        reported < Date.now() - 30 * 86400000
+      )
+        return invalid();
+      const url = new URL(source);
+      if (
+        url.protocol !== "https:" ||
+        url.username ||
+        url.password ||
+        field("reviewed") !== "yes"
+      )
+        return invalid();
+      await db.query(
+        'INSERT INTO "Advisory"(city,sector,category,headline,source,critical,reported,author) VALUES($1,$2,$3,$4,$5,$6,$7,$8)',
+        [
+          city,
+          sector,
+          category,
+          headline,
+          url.href,
+          field("critical") === "yes",
+          new Date(reported),
+          owner,
+        ],
+      );
+      return back("Report published.");
+    }
     if (action === "profile") {
       const zone = field("zone") || user.zone;
       if (!zones.includes(zone) || !name || name.length > 60) return invalid();
