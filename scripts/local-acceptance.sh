@@ -2,6 +2,11 @@
 # Use a throwaway checkout built from committed files. No application .env is copied.
 set -euo pipefail
 umask 077
+case "${1:-}" in
+  --identity) identity=yes;;
+  "") identity=no;;
+  *) echo "Usage: bash scripts/local-acceptance.sh [--identity]"; exit 2;;
+esac
 cd "$(git rev-parse --show-toplevel)"
 bin=${PG_BIN:?Set PG_BIN to the local PostgreSQL bin directory}
 test -x "$bin/initdb"
@@ -15,7 +20,7 @@ revision=$(git rev-parse HEAD)
 echo "Testing revision $revision"
 git archive HEAD | tar -xf - -C "$work/app"
 cd "$work/app"
-env -i PATH="$PATH" HOME="$work/home" PG_BIN="$bin" DOCKER_HOST="$socket" NEXT_TELEMETRY_DISABLED=1 NPM_CONFIG_USERCONFIG=/dev/null NPM_CONFIG_GLOBALCONFIG="$work/empty" bash <<'RUN'
+env -i TEST_IDENTITY="$identity" PATH="$PATH" HOME="$work/home" PG_BIN="$bin" DOCKER_HOST="$socket" NEXT_TELEMETRY_DISABLED=1 NPM_CONFIG_USERCONFIG=/dev/null NPM_CONFIG_GLOBALCONFIG="$work/empty" bash <<'RUN'
 set -euo pipefail
 work=$HOME/..
 pg="$work/pg"
@@ -77,5 +82,11 @@ done
 node scripts/health-sample.mjs --down
 "$PG_BIN/pg_ctl" -D "$pg" -l "$work/postgres.log" -o "-h 127.0.0.1 -k $work -p $dbport" -w start
 node scripts/health-sample.mjs
+if [[ "$TEST_IDENTITY" = yes ]];then
+  kill "$server"
+  wait "$server" || true
+  server=
+  VOYARA_ORIGIN=http://127.0.0.1:3000 bash scripts/identity-acceptance.sh
+fi
 RUN
-printf '{"revision":"%s","localAcceptance":"passed","liveProviders":false}\n' "$revision"
+printf '{"revision":"%s","localAcceptance":"passed","liveProviders":false,"identity":"%s"}\n' "$revision" "$identity"
