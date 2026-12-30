@@ -26,7 +26,37 @@ export async function checkPlanner({
     const review = a
       .locator(".safety-brief details form")
       .filter({ has: a.locator("[name=headline]") });
-    await review.locator("[name=headline]").fill("Flash flood warning");
+    const feed = a.getByLabel("Review an RSS or Atom file");
+    const xml = async (content) =>
+      feed.setInputFiles({
+        name: "news.xml",
+        mimeType: "application/xml",
+        buffer: Buffer.from(content),
+      });
+    await xml("<!DOCTYPE rss><rss/>");
+    await check(a, "Cannot read this feed");
+    const stamp = new Date(Date.now() - 60000);
+    await xml(
+      `<rss><channel><item><title>Flash flood warning</title><link>https://example.test/story</link><pubDate>${stamp.toUTCString()}</pubDate></item><item><title>Expired story</title><link>https://example.test/expired</link><pubDate>Wed, 01 Jan 2020 04:00:00 GMT</pubDate></item></channel></rss>`,
+    );
+    await click(a, "Flash flood warning · example.test");
+    assert.equal(
+      await review.locator("[name=source]").inputValue(),
+      "https://example.test/story",
+    );
+    assert.equal(
+      await review.locator("[name=reported]").inputValue(),
+      stamp.toISOString().slice(0, 16),
+    );
+    assert.equal(await review.locator("[name=reviewed]").isChecked(), false);
+    await xml(
+      `<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>Flash flood warning</title><link href="https://example.test/atom"/><published>${stamp.toISOString()}</published></entry></feed>`,
+    );
+    await click(a, "Flash flood warning · example.test");
+    assert.equal(
+      await review.locator("[name=source]").inputValue(),
+      "https://example.test/atom",
+    );
     await check(review, "Urgency cue");
     await click(review, "Apply review cues");
     assert.equal(
@@ -137,6 +167,33 @@ export async function checkPlanner({
       .waitFor();
     await p.getByLabel("Speak or type in").selectOption("0");
     await p.getByLabel("Translate into").selectOption("1");
+    await p.evaluate(() =>
+      Object.defineProperty(window, "Translator", {
+        configurable: true,
+        value: {
+          availability: async () => "available",
+          create: async () => ({
+            translate: async (input) => "Local result " + input,
+            destroy() {
+              window.translationClosed = true;
+            },
+          }),
+        },
+      }),
+    );
+    const transcript = p.getByRole("textbox", { name: "Transcript" });
+    await transcript.fill("Synthetic sample");
+    await click(p, "Translate on device");
+    await check(p, "Local result Synthetic sample");
+    assert.ok(await p.evaluate(() => window.translationClosed));
+    await p.evaluate(
+      () => (window.Translator.availability = async () => "downloadable"),
+    );
+    await transcript.fill("Another sample");
+    await click(p, "Translate on device");
+    await check(p, "unavailable offline");
+    await click(p, "Clear transcript");
+    assert.equal(await p.getByText("Local result Synthetic sample").count(), 0);
     const consent = p.getByLabel("Allow one on-device microphone session");
     const start = p.getByRole("button", { name: "Start microphone" });
     await p.evaluate(() => {

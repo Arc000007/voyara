@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { rejection } from "./legacy-code";
 import { ScanLine } from "lucide-react";
 
 export default function Verify({
@@ -63,7 +64,8 @@ export default function Verify({
       );
       if (!result) throw Error();
       if (!/^voyara:check:v1:[a-f0-9]{32}$/.test(result.data)) {
-        setNote("Unsupported or legacy QR. Ask for a fresh Voyara code.");
+        setLive(false);
+        setNote(rejection(result.data));
         return;
       }
       setCode(result.data);
@@ -116,7 +118,7 @@ export default function Verify({
           if (!/^(?:voyara:check:v1:)?[a-f0-9]{32}$/.test(code.trim())) {
             setLive(false);
             setCode("");
-            setNote("Unsupported code. Ask for a fresh Voyara code.");
+            setNote(rejection(code));
             return;
           }
           setBusy(true);
@@ -191,7 +193,16 @@ export default function Verify({
           <input
             required
             autoComplete="off"
-            maxLength={120}
+            maxLength={8192}
+            spellCheck={false}
+            onPaste={(e) => {
+              const value = e.clipboardData.getData("text");
+              if (!value.trim().startsWith("{")) return;
+              e.preventDefault();
+              setCode("");
+              setLive(false);
+              setNote(rejection(value));
+            }}
             value={code}
             onChange={(e) => {
               setCode(e.target.value);

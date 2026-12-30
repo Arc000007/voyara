@@ -4,7 +4,7 @@ import { db, digest } from "../identity";
 import { places } from "../places";
 export const store = new Pool({
   host: "127.0.0.1",
-  port: 5434,
+  port: Number(process.env.VOYARA_VECTOR_PORT || 5434),
   user: "postgres",
   password: process.env.VECTOR_PASSWORD,
   database: "knowledge",

@@ -6,7 +6,8 @@ import { chromium } from "playwright";
 import { Pool } from "pg";
 import { randomUUID, createHash } from "node:crypto";
 import assert from "node:assert/strict";
-const origin = "http://127.0.0.1:3000";
+const origin = process.env.PREVIEW_ORIGIN || "http://127.0.0.1:3000";
+assert.match(origin, /^http:\/\/127\.0\.0\.1:\d+$/);
 const pg = new Pool({ connectionString: process.env.DATABASE_URL });
 const browser = await chromium.launch({ channel: "chrome" });
 const ids = [];
@@ -469,6 +470,7 @@ try {
   await travel("Safety");
   await click(p, "Confirm city");
   await check(p, "2 of 9 sectors covered");
+  await check(p, "34 reports in covered sectors");
   assert.deepEqual(await p.locator(".history-grid strong").allTextContents(), [
     "0",
     "—",
@@ -666,6 +668,17 @@ try {
   await click(operator, "Resolve");
   await travel("Help");
   await check(p, "Panic · Resolved");
+  await travel("Planner");
+  await p
+    .locator(".planner summary")
+    .filter({ hasText: "Panic" })
+    .first()
+    .click();
+  const timeline = p.getByRole("list", { name: "Incident history" });
+  await check(timeline, "Delivered to local desk");
+  await check(timeline, "Operator acknowledged");
+  await check(timeline, "Resolved");
+  await travel("Help");
   assert.equal(await p.getByText("18.50000,73.90000").count(), 0);
   console.log(
     "Incident dispatch, operator scope, escalation, location removal and resolution passed",
@@ -736,6 +749,30 @@ try {
     await check(verifier, "Unsupported code");
     assert.equal(sent, 0);
     assert.equal(await verifier.getByLabel("Single-use code").inputValue(), "");
+    for (const [shape, expected] of [
+      [
+        { name: "Fixture", validUntil: "2010-01-01", txHash: "example" },
+        "The stated expiry has passed",
+      ],
+      [
+        {
+          fullName: "Fixture",
+          visitEndDate: "2090-01-01",
+          transactionHash: "example",
+        },
+        "Legacy visit recognized. Unverified",
+      ],
+      [{ name: "Fixture", txHash: "example" }, "Unsupported code"],
+    ]) {
+      const input = verifier.getByLabel("Single-use code");
+      await input.fill(
+        JSON.stringify({ id: "synthetic", idNumber: "synthetic", ...shape }),
+      );
+      await click(verifier, "Check visit");
+      await check(verifier, expected);
+      assert.equal(await input.inputValue(), "");
+      assert.equal(sent, 0);
+    }
     await verifier.evaluate(async (png) => {
       const img = new Image();
       img.src = "data:image/png;base64," + png;

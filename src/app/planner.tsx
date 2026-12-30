@@ -18,7 +18,7 @@ export default async function Planner({ owner }: { owner: string }) {
   ).rows;
   const incidents = (
     await db.query(
-      `SELECT kind,created,note,resolved,acknowledged,escalated FROM "Incident" WHERE owner=$1 ORDER BY created DESC LIMIT 5`,
+      `SELECT kind,created,note,resolved,acknowledged,delivered,escalated FROM "Incident" WHERE owner=$1 ORDER BY created DESC LIMIT 5`,
       [owner],
     )
   ).rows;
@@ -59,6 +59,23 @@ export default async function Planner({ owner }: { owner: string }) {
                   ? "Acknowledged"
                   : "Pending"}
           </summary>
+          <ol aria-label="Incident history">
+            {Object.entries({
+              Reported: i.created,
+              Escalated: i.escalated,
+              "Delivered to local desk": i.delivered,
+              "Operator acknowledged": i.acknowledged,
+              Resolved: i.resolved,
+            } as Record<string, Date | null>)
+              .filter(([, time]) => time)
+              .sort((a, b) => a[1]!.getTime() - b[1]!.getTime())
+              .map(([event, time]) => (
+                <li key={event}>
+                  {event} · {time!.toISOString().slice(0, 16).replace("T", " ")}{" "}
+                  UTC
+                </li>
+              ))}
+          </ol>
           <label>
             Editable complaint draft
             <textarea

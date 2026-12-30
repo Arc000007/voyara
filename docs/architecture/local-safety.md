@@ -21,3 +21,9 @@ The [planner and advisory checks](../../scripts/planner-check.mjs) use synthetic
 After migration 0022, an administrator can enter nine sector counts for a completed calendar month in Safety. Record public HTTPS dataset and licence links without credentials, query strings or fragments. Confirm the reuse rights and sector mapping separately. Voyara checks the form and does not verify that a licence grants publication rights. Enter zero only for a measured zero and leave withheld cells empty. No event-level worksheet, coordinates or names are required.
 
 The historical grid appears after confirmation of the matching city. Its scale is relative to the selected month. Historical records never enter current alerts, advisory search or live report counts. A second submission for the same city and month is rejected. Admins may withdraw and replace an entry. No Pune workbook has been imported.
+
+## Source review
+
+The original Pune workbook has one worksheet. The package metadata did not identify a dedicated rights or source worksheet or custom metadata file. This does not establish reuse permission. No records were copied. Keep the city grid empty until an administrator verifies provenance, reuse rights and the assignment of sectors. The historical view displays publication date, total across covered cells, missing coverage and the relative shading scale separately from current alerts.
+
+Under Publish a report, choose an authorized RSS or Atom file up to 500 KB. The browser extracts up to 50 unique direct HTTPS links with a timestamp and headline from the last 24 hours. It rejects external entity declarations, embedded credentials, query strings and fragments. Choose a story to fill a draft. Check its original source and supply the reporting area, sector, category and review confirmation before publishing. Loading the file sends no articles and does not subscribe to a feed.

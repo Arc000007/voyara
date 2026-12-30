@@ -7,6 +7,7 @@ export type Month = {
   id: string;
   city: string;
   period: string;
+  published: string;
   source: string;
   license: string;
   counts: (number | null)[];
@@ -90,9 +91,17 @@ export function History({
         </select>
       </label>
       <p>
+        Published {row.published.slice(0, 10)} UTC ·{" "}
+        {known.reduce((sum, n) => sum + n, 0)} reports in covered sectors
+      </p>
+      <p>
         {known.length} of 9 sectors covered · North up. Darker shading indicates
         more reports within this month. A dash means unavailable. Historical
         counts do not indicate current safety.
+      </p>
+      <p>
+        Scale · Light, medium and dark represent thirds of the range from 0 to{" "}
+        {Math.max(...known)}. Zero and missing entries are unshaded.
       </p>
       <div className="sectors history-grid">
         {row.counts.map((n, i) => (
