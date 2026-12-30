@@ -18,6 +18,18 @@ type Proof = {
   hash?: string;
   address?: string;
 };
+export type Replay = { ref: string; amount: number; vendor: string };
+export type Settlement = {
+  ref: string;
+  hash: string;
+  block: number;
+  address: string;
+  payout: number;
+  deadline: number;
+};
+export function replayStay(replay: Replay) {
+  return localRequest<Settlement>({ action: "replayStay", replay }, 45000);
+}
 export async function issuer(
   action: string,
   visit?: Partial<Visit>,
@@ -33,12 +45,23 @@ export async function issuer(
       contract: v.contract,
       hash: v.hash,
     };
+  return localRequest<Proof>(
+    {
+      action,
+      accessZone,
+      visit: publicFields(visit),
+      previous: publicFields(previous),
+    },
+    12000,
+  );
+}
+function localRequest<T>(payload: object, timeout: number): Promise<T | null> {
   return new Promise((resolve) => {
     const req = request(
       {
         socketPath: process.cwd() + "/chains/build/issuer.sock",
         method: "POST",
-        timeout: 12000,
+        timeout,
       },
       (res) => {
         let data = "";
@@ -55,13 +78,6 @@ export async function issuer(
     );
     req.on("timeout", () => req.destroy());
     req.on("error", () => resolve(null));
-    req.end(
-      JSON.stringify({
-        action,
-        accessZone,
-        visit: publicFields(visit),
-        previous: publicFields(previous),
-      }),
-    );
+    req.end(JSON.stringify(payload));
   });
 }

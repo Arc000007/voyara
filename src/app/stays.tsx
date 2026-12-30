@@ -1,3 +1,4 @@
+import ReplayStay from "./replay-stay";
 import { availableRooms } from "./inventory";
 import { db } from "./identity";
 import { places, src } from "./places";
@@ -492,7 +493,7 @@ export async function Bookings({
 }) {
   const rows = (
     await db.query(
-      `SELECT b.id,b.confirmation,b.requests,b.status,b.guests,b.arrival::text,b.departure::text,b.rate,(b.departure-b.arrival)*b.rate AS total,h.name,h.address,r.label,u.email FROM "Booking" b JOIN "Room" r ON r.id=b.room JOIN "Hotel" h ON h.id=r.hotel JOIN "User" u ON u.id=b.owner WHERE ($1 OR b.owner=$2) AND ($3='' OR b.status=$3) AND (h.name||' '||h.destination||' '||b.id::text||' '||u.email) ILIKE '%'||$4||'%' ORDER BY b.created DESC`,
+      `SELECT EXISTS(SELECT 1 FROM "Vendor" v JOIN "User" vendor ON vendor.id=v.owner WHERE v.hotel=h.id AND v.state='Verified' AND vendor.status='ACTIVE' AND vendor.duty='VENDOR' AND v.verified<=b.created AND v.owner<>b.owner) AS reviewed,b.id,b.confirmation,b.requests,b.status,b.guests,b.arrival::text,b.departure::text,b.rate,(b.departure-b.arrival)*b.rate AS total,h.name,h.address,r.label,u.email FROM "Booking" b JOIN "Room" r ON r.id=b.room JOIN "Hotel" h ON h.id=r.hotel JOIN "User" u ON u.id=b.owner WHERE ($1 OR b.owner=$2) AND ($3='' OR b.status=$3) AND (h.name||' '||h.destination||' '||b.id::text||' '||u.email) ILIKE '%'||$4||'%' ORDER BY b.created DESC`,
       [admin, owner, params.status || "", params.q || ""],
     )
   ).rows;
@@ -535,6 +536,10 @@ export async function Bookings({
             {b.address} · {b.label}
           </p>
           {admin && <p>{b.email}</p>}
+          {!admin &&
+            b.reviewed &&
+            b.confirmation &&
+            b.status === "Completed" && <ReplayStay id={b.id} />}
           {b.requests && <p>Requested · {b.requests}</p>}
           {b.confirmation && (
             <details>
