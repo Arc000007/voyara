@@ -29,6 +29,7 @@ enum AccountStatus {
 }
 
 model User {
+  vendor Vendor?
   complaints Complaint[]
   incidents Incident[]
   passports       Passport[]
@@ -112,6 +113,7 @@ model Event {
 }
 
 model Hotel {
+  vendors Vendor[]
   id          String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   name        String
   destination String
@@ -138,6 +140,7 @@ model Room {
 }
 
 model Booking {
+  rating Rating?
   id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   owner     String   @db.Uuid
   user      User     @relation(fields: [owner], references: [id], onDelete: Cascade)
@@ -261,4 +264,29 @@ model Complaint {
 
   @@index([owner])
   @@index([officer])
+}
+
+model Vendor {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  owner String @unique @db.Uuid
+  user User @relation(fields: [owner], references: [id], onDelete: Cascade)
+  hotel String @db.Uuid
+  property Hotel @relation(fields: [hotel], references: [id])
+  brand String
+  identity String
+  description String
+  state String @default("Pending")
+  history Json @default("[]")
+  verified DateTime? @db.Timestamptz
+  ratings Rating[]
+}
+
+model Rating {
+  booking String @id @db.Uuid
+  stay Booking @relation(fields: [booking], references: [id], onDelete: Cascade)
+  vendor String @db.Uuid
+  business Vendor @relation(fields: [vendor], references: [id], onDelete: Cascade)
+  stars Int
+
+  @@index([vendor])
 }
