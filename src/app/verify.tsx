@@ -121,6 +121,15 @@ export default function Verify({
             setNote(rejection(code));
             return;
           }
+          const ref = String(
+            new FormData(e.currentTarget).get("reference") ?? "",
+          )
+            .trim()
+            .toLowerCase();
+          if (ref && !/^0x[a-f0-9]{64}$/.test(ref)) {
+            setNote("Enter the full Voyara reference or leave it blank.");
+            return;
+          }
           setBusy(true);
           setNote("");
           setLive(false);
@@ -128,7 +137,12 @@ export default function Verify({
             const r = await fetch("/api/verify", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ action: "check", code, purpose }),
+              body: JSON.stringify({
+                action: "check",
+                code,
+                purpose,
+                ref: ref || undefined,
+              }),
             });
             if (!r.ok) throw Error();
             setNote(
@@ -210,6 +224,20 @@ export default function Verify({
             }}
           />
         </label>
+        {purpose === "visit" && (
+          <label>
+            Visit reference (optional)
+            <input
+              name="reference"
+              autoComplete="off"
+              spellCheck={false}
+              maxLength={66}
+              placeholder="Match a receipt with this one-time code"
+              disabled={busy}
+              onChange={() => setNote("")}
+            />
+          </label>
+        )}
         <button disabled={busy}>
           {issuing
             ? purpose === "grant"
