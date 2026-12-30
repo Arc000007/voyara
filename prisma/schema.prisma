@@ -119,6 +119,7 @@ model Event {
 }
 
 model Hotel {
+  quote DirectoryQuote?
   publicBlock PublicBlock?
   amenities String[] @default([])
   city String @default("")
@@ -399,4 +400,26 @@ model PublicBlock {
  property Hotel @relation(fields: [hotel], references: [id], onDelete: Cascade)
  cid String
  @@index([cid])
+}
+
+model DirectoryQuote {
+  hotel     String @id @db.Uuid
+  property  Hotel @relation(fields:[hotel], references:[id], onDelete:Cascade)
+  website   String
+  arrival   DateTime @db.Date
+  departure DateTime @db.Date
+  guests    Int
+  total     Int?
+  observed  DateTime @db.Timestamptz
+}
+
+model CrimeMonth {
+  id        String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  city      String
+  period    String
+  source    String
+  license   String
+  counts    Json
+  published DateTime @default(now()) @db.Timestamptz
+  @@unique([city,period])
 }
