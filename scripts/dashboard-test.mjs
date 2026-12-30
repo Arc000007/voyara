@@ -242,6 +242,74 @@ try {
       form,
       maxRedirects: 0,
     });
+  const vendorPage = await fixture("USER", "Vendor");
+  const vendorOwner = ids.at(-1),
+    propertyId = randomUUID(),
+    unitId = randomUUID();
+  await pg.query(`UPDATE "User" SET duty='VENDOR' WHERE id=$1`, [vendorOwner]);
+  try {
+    await pg.query(
+      `INSERT INTO "Hotel"(id,name,address,destination,description,published) VALUES($1,$2,'Test','Kyoto','Test',true)`,
+      [propertyId, propertyId],
+    );
+    await pg.query(
+      `INSERT INTO "Room"(id,hotel,label,capacity,rate) VALUES($1,$2,'Test',2,100)`,
+      [unitId, propertyId],
+    );
+    await vendorPage.goto(origin + "/dashboard?section=Vendors");
+    await vendorPage.locator("select[name=hotel]").selectOption(propertyId);
+    await fill(vendorPage, "brand", "Synthetic vendor");
+    await fill(vendorPage, "identity", "Hidden review code");
+    await fill(vendorPage, "description", "Local inventory");
+    await click(vendorPage, "Register vendor");
+    await check(vendorPage, "Pending · Kyoto");
+    const vendorId = (
+      await pg.query('SELECT id FROM "Vendor" WHERE owner=$1', [vendorOwner])
+    ).rows[0].id;
+    const review = { id: vendorId, action: "vendorVerify", reason: "Checked" };
+    assert.equal((await post(vendorPage, review)).status(), 403);
+    await admin("Vendors");
+    await check(a, "Hidden review code");
+    await fill(a, "reason", "Checked");
+    await click(a, "Verify vendor");
+    await check(a, "Verified · Kyoto");
+    const stayId = (
+      await pg.query(
+        `INSERT INTO "Booking"(owner,room,arrival,departure,guests,rate,status) VALUES($1,$2,CURRENT_DATE-2,CURRENT_DATE-1,1,100,'Completed') RETURNING id`,
+        [ids[0], unitId],
+      )
+    ).rows[0].id;
+    await travel("Vendors");
+    await check(p, "Synthetic vendor");
+    assert.equal(
+      await p.getByText("Hidden review code", { exact: false }).count(),
+      0,
+    );
+    const rating = {
+      action: "vendorRate",
+      id: vendorId,
+      booking: stayId,
+      stars: "4",
+    };
+    assert.equal((await post(other, rating)).status(), 403);
+    await p.locator("select[name=stars]").selectOption("4");
+    await click(p, "Rate stay");
+    await check(p, "4.0 / 5");
+    assert.equal((await post(p, rating)).status(), 403);
+    await fill(a, "reason", "Review required");
+    await click(a, "Suspend vendor");
+    await check(a, "Suspended · Kyoto");
+    await travel("Vendors");
+    assert.equal(await p.getByText("Synthetic vendor").count(), 0);
+    console.log(
+      "Vendor verification, rating ownership, replay and suspension passed",
+    );
+  } finally {
+    await pg.query('DELETE FROM "Vendor" WHERE owner=$1', [vendorOwner]);
+    await pg.query('DELETE FROM "Booking" WHERE room=$1', [unitId]);
+    await pg.query('DELETE FROM "Room" WHERE id=$1', [unitId]);
+    await pg.query('DELETE FROM "Hotel" WHERE id=$1', [propertyId]);
+  }
   const officer = await fixture("USER", "Officer");
   const officerId = ids.at(-1);
   await pg.query(`UPDATE "User" SET duty='OFFICER' WHERE id=$1`, [officerId]);
