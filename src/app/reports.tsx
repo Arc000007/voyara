@@ -1,5 +1,6 @@
 "use client";
-import { useState, useEffect } from "react";
+import { day, recent, freshFor, sourceHost } from "./advisory";
+import { useState, useEffect, useRef } from "react";
 import { cities, sectors, categories } from "./cities";
 import { margin } from "./geofence";
 type Report = {
@@ -11,6 +12,7 @@ type Report = {
   source: string;
   critical: boolean;
   reported: number;
+  published: string;
 };
 export default function Reports({
   admin,
@@ -21,6 +23,8 @@ export default function Reports({
   rows: Report[];
   snapshot: number;
 }) {
+  const pending = useRef(0);
+  const [sector, pick] = useState("");
   const [city, C] = useState(""),
     [choice, P] = useState("Pune"),
     [days, D] = useState(1),
@@ -28,23 +32,33 @@ export default function Reports({
     [message, M] = useState(""),
     [now, T] = useState(snapshot);
   useEffect(() => {
-    const id = setInterval(() => T(Date.now()), 30000);
-    return () => clearInterval(id);
-  }, []);
+    const started = performance.now();
+    const tick = () => T(snapshot + performance.now() - started);
+    const id = setInterval(tick, 30000);
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener("visibilitychange", tick);
+    };
+  }, [snapshot]);
   function locate() {
+    const request = ++pending.current;
     M("Locating…");
     function fail() {
+      if (request !== pending.current) return;
       M("Location unavailable. Select a city manually.");
     }
     if (!navigator.geolocation) return fail();
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => {
+        if (request !== pending.current) return;
         const name = Object.keys(cities).find(
           (k) =>
             margin({ ...cities[k], radius: 15000, sides: 0 }, coords) >
             coords.accuracy,
         );
         if (!name) return fail();
+        C("");
         P(name);
         M("Approximate match. Confirm your city.");
       },
@@ -52,16 +66,19 @@ export default function Reports({
       { timeout: 8000 },
     );
   }
-  const day = 86400000;
+
   const selected = rows.filter(
-    (r) => r.city === city && now - r.reported <= days * day,
+    (r) =>
+      r.city === city && r.reported <= now && now - r.reported < days * day,
   );
   const visible = selected.filter(
-    (r) => category === "All" || r.category === category,
+    (r) =>
+      (!sector || r.sector === sector) &&
+      (category === "All" || r.category === category),
   );
-  const current = now - snapshot < 300000;
+  const current = snapshot > 0 && now - snapshot < freshFor;
   const urgent = selected.filter(
-    (r) => current && r.critical && now - r.reported < day,
+    (r) => current && r.critical && recent(r.reported, now),
   );
   return (
     <>
@@ -76,7 +93,15 @@ export default function Reports({
         </button>
         <label>
           City
-          <select value={choice} onChange={(e) => P(e.target.value)}>
+          <select
+            value={choice}
+            onChange={(e) => {
+              pending.current++;
+              M("");
+              C("");
+              P(e.target.value);
+            }}
+          >
             {Object.keys(cities).map((c) => (
               <option key={c}>{c}</option>
             ))}
@@ -84,6 +109,8 @@ export default function Reports({
         </label>
         <button
           onClick={() => {
+            pending.current++;
+            pick("");
             C(choice);
             M("");
             F("All");
@@ -117,7 +144,7 @@ export default function Reports({
             </label>
             <button onClick={() => location.reload()}>Refresh reports</button>
           </div>
-          {!current || !selected.some((r) => now - r.reported < day) ? (
+          {!current || !selected.some((r) => recent(r.reported, now)) ? (
             <p role="status">
               Current conditions unknown. Refresh or check local sources.
             </p>
@@ -135,10 +162,19 @@ export default function Reports({
               </a>
             </p>
           ))}
+          <p>
+            Report snapshot ·{" "}
+            {snapshot
+              ? new Date(snapshot).toISOString().slice(0, 16) + " UTC"
+              : "No sources"}{" "}
+            · {new Set(selected.map((r) => sourceHost(r.source))).size} source
+            domains
+          </p>
           <h3>Crime reports by sector</h3>
           <p>
             North up · Counts of reviewed crime reports across the selected
             period. Shading shows 1, 2 or 3+ reports. A dash means no data.
+            Choose a sector to filter source reports.
           </p>
           <div className="sectors">
             {sectors.map((k) => {
@@ -146,14 +182,23 @@ export default function Reports({
                 (r) => r.category === "Crime" && r.sector === k,
               ).length;
               return (
-                <div key={k} data-level={Math.min(count, 3)}>
+                <button
+                  key={k}
+                  data-level={Math.min(count, 3)}
+                  aria-label={k + " · " + count + " crime reports"}
+                  aria-pressed={sector === k}
+                  onClick={() => pick(sector === k ? "" : k)}
+                >
                   {k}
                   <strong>{count || "—"}</strong>
-                </div>
+                </button>
               );
             })}
           </div>
           <h3>Source reports</h3>
+          {sector && (
+            <button onClick={() => pick("")}>Clear sector · {sector}</button>
+          )}
           {!visible.length && <p>No matching reports. Risk unknown.</p>}
           {visible.map((r) => (
             <article key={r.id}>
@@ -164,8 +209,9 @@ export default function Reports({
               </small>
               <h3>{r.headline}</h3>
               <a href={r.source} target="_blank" rel="noreferrer">
-                {new URL(r.source).hostname} ↗
+                {sourceHost(r.source)} ↗
               </a>
+              <p>Published in Voyara · {r.published.slice(0, 16)} UTC</p>
               {admin && (
                 <form action="/actions" method="post">
                   <input type="hidden" name="section" value="Safety" />
