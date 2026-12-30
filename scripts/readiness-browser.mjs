@@ -1,3 +1,4 @@
+import { audit, sample } from "./release-sample.mjs";
 import { createHash, randomUUID } from "node:crypto";
 import { Pool } from "pg";
 import assert from "node:assert/strict";
@@ -8,6 +9,8 @@ assert.match(origin, /^http:\/\/127\.0\.0\.1:\d+$/);
 const asserted = new Set();
 const browser = await chromium.launch({ channel: "chrome" });
 try {
+  await sample(origin);
+  let issues = 0;
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   const response = await page.goto(origin);
   assert.equal(response.headers()["x-frame-options"], "DENY");
@@ -122,6 +125,7 @@ try {
   await page.getByRole("button", { name: "Light mode", exact: true }).waitFor();
   await page.reload({ waitUntil: "networkidle" });
   assert.equal(await page.locator("html").getAttribute("data-theme"), "dark");
+  issues += await audit(page, "home-dark");
   await page.getByRole("button", { name: "Light mode", exact: true }).click();
   await dark.waitFor();
   const footer = page.getByRole("contentinfo");
@@ -131,16 +135,20 @@ try {
     await page.locator("#" + label.toLowerCase() + " h2").waitFor();
   }
   asserted.add("GET /");
+  issues += await audit(page, "home-light");
   await page.getByRole("link", { name: "Sign in for support" }).click();
   await page.getByRole("heading", { name: "Welcome back" }).waitFor();
+  issues += await audit(page, "login");
   asserted.add("GET /login");
   await page.goto(origin, { waitUntil: "networkidle" });
   await page.getByRole("link", { name: "Discover stays", exact: true }).click();
   await page.getByRole("heading", { name: "Discover stays" }).waitFor();
+  issues += await audit(page, "discover");
   asserted.add("GET /discover");
   await page.getByRole("link", { name: "Voyara", exact: true }).click();
   await footer.getByRole("link", { name: "Administrator sign in" }).click();
   await page.getByRole("heading", { name: "Admin sign in" }).waitFor();
+  issues += await audit(page, "admin-login");
   asserted.add("GET /admin/login");
   await page.goto(origin, { waitUntil: "networkidle" });
   console.log(
@@ -186,6 +194,7 @@ try {
         await account.goto(origin + "/dashboard", { waitUntil: "networkidle" });
         const nav = account.getByRole("navigation", { name: "Dashboard" });
         await nav.waitFor();
+        if (width !== 390) issues += await audit(account, "dashboard-" + width);
         for (const name of [
           "Overview",
           "Safety",
@@ -249,6 +258,7 @@ try {
       await db.end();
     }
   } else console.log("Dashboard fixture skipped outside isolated PostgreSQL");
+  console.log("Accessibility rule failures across screens", issues);
   await page.context().setOffline(true);
   await page.goto(origin + "/dashboard");
   assert.equal(
