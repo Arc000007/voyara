@@ -55,6 +55,15 @@ export default function Reports({
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => {
         if (request !== pending.current) return;
+        if (
+          ![coords.latitude, coords.longitude, coords.accuracy].every(
+            Number.isFinite,
+          ) ||
+          Math.abs(coords.latitude) > 90 ||
+          Math.abs(coords.longitude) > 180 ||
+          coords.accuracy < 0
+        )
+          return fail();
         const name = Object.keys(cities).find(
           (k) =>
             margin({ ...cities[k], radius: 15000, sides: 0 }, coords) >
