@@ -11,7 +11,8 @@ case "$socket" in unix:///*) ;; *) echo 'Local Docker socket required'; exit 1;;
 work=$(mktemp -d /tmp/voyara-accept.XXXXXXXX)
 trap 'case "$work" in /tmp/voyara-accept.????????) rm -rf -- "$work";; esac' EXIT
 mkdir "$work/home" "$work/app"
-echo "Testing revision $(git rev-parse HEAD)"
+revision=$(git rev-parse HEAD)
+echo "Testing revision $revision"
 git archive HEAD | tar -xf - -C "$work/app"
 cd "$work/app"
 env -i PATH="$PATH" HOME="$work/home" PG_BIN="$bin" DOCKER_HOST="$socket" NEXT_TELEMETRY_DISABLED=1 NPM_CONFIG_USERCONFIG=/dev/null NPM_CONFIG_GLOBALCONFIG="$work/empty" bash <<'RUN'
@@ -55,8 +56,26 @@ for attempt in {1..30};do
 done
 test -S chains/build/issuer.sock
 node scripts/readiness-probe.mjs
+node scripts/health-sample.mjs
 for suite in readiness-browser booking-test ai-test dashboard-test; do
  kill -0 "$server" "$rpc" "$issuer"
  node "scripts/$suite.mjs"
 done
+# Stop only the temporary cluster created by this run. Restart the app to
+# discard pooled database connections before checking outage behaviour.
+kill "$server"
+wait "$server" || true
+server=
+"$PG_BIN/pg_ctl" -D "$pg" -w stop
+node_modules/.bin/next start -H 127.0.0.1 -p "$appport" &
+server=$!
+for attempt in {1..30}; do
+ kill -0 "$server"
+ if curl -q -s --max-time 3 -o /dev/null "$VOYARA_ORIGIN/api/health";then break;fi
+ sleep 1
+done
+node scripts/health-sample.mjs --down
+"$PG_BIN/pg_ctl" -D "$pg" -l "$work/postgres.log" -o "-h 127.0.0.1 -k $work -p $dbport" -w start
+node scripts/health-sample.mjs
 RUN
+printf '{"revision":"%s","localAcceptance":"passed","liveProviders":false}\n' "$revision"

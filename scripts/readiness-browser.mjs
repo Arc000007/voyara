@@ -29,11 +29,13 @@ try {
     response.headers()["content-security-policy"],
     /frame-ancestors 'none'/,
   );
-  asserted.add("/api/health");
+  asserted.add("GET /api/health");
   for (const path of [
     "/actions",
     "/reservations",
     "/auth/logout",
+    "/api/alerts",
+    "/api/evidence",
     "/api/escrow",
     "/api/intelligence",
     "/api/market",
@@ -46,10 +48,17 @@ try {
       headers: { Origin: "https://invalid.example" },
       maxRedirects: 0,
     });
-    assert.equal(rejected.status(), 403, path);
-    asserted.add(path);
+    assert.equal(rejected.status(), path === "/api/evidence" ? 404 : 403, path);
+    asserted.add("POST " + path);
   }
+  const deleted = await page.request.delete(origin + "/api/intelligence", {
+    headers: { Origin: "https://invalid.example" },
+    maxRedirects: 0,
+  });
+  assert.equal(deleted.status(), 403);
+  asserted.add("DELETE /api/intelligence");
   for (const [path, status] of Object.entries({
+    "/api/intelligence": 401,
     "/api/alerts": 403,
     "/api/evidence": 404,
     "/api/metadata": 404,
@@ -80,7 +89,7 @@ try {
       );
       assert.equal(target.searchParams.get("code_challenge_method"), "S256");
     }
-    asserted.add(path === "/ipfs/invalid" ? "/ipfs/[cid]" : path);
+    asserted.add("GET " + (path === "/ipfs/invalid" ? "/ipfs/[cid]" : path));
   }
   await page.emulateMedia({ reducedMotion: "reduce" });
   page.setDefaultTimeout(8000);
@@ -121,18 +130,18 @@ try {
     assert.equal(new URL(page.url()).hash, "#" + label.toLowerCase());
     await page.locator("#" + label.toLowerCase() + " h2").waitFor();
   }
-  asserted.add("/");
+  asserted.add("GET /");
   await page.getByRole("link", { name: "Sign in for support" }).click();
   await page.getByRole("heading", { name: "Welcome back" }).waitFor();
-  asserted.add("/login");
+  asserted.add("GET /login");
   await page.goto(origin, { waitUntil: "networkidle" });
   await page.getByRole("link", { name: "Discover stays", exact: true }).click();
   await page.getByRole("heading", { name: "Discover stays" }).waitFor();
-  asserted.add("/discover");
+  asserted.add("GET /discover");
   await page.getByRole("link", { name: "Voyara", exact: true }).click();
   await footer.getByRole("link", { name: "Administrator sign in" }).click();
   await page.getByRole("heading", { name: "Admin sign in" }).waitFor();
-  asserted.add("/admin/login");
+  asserted.add("GET /admin/login");
   await page.goto(origin, { waitUntil: "networkidle" });
   console.log(
     "Public keyboard navigation, theme persistence, discovery and sign-in passed",
@@ -227,7 +236,7 @@ try {
           .getByRole("heading", { name: "Voyara help desk" })
           .waitFor();
       }
-      asserted.add("/dashboard");
+      asserted.add("GET /dashboard");
       console.log(
         "Dashboard routes, keyboard skip, mobile layout and help passed",
       );
