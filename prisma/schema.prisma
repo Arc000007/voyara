@@ -207,3 +207,20 @@ model Passport {
 
   @@index([owner, created])
 }
+
+model Advisory {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  city      String
+  sector    String
+  category  String
+  headline  String
+  source    String
+  critical  Boolean
+  reported  DateTime  @db.Timestamptz
+  published DateTime  @default(now()) @db.Timestamptz
+  withdrawn DateTime? @db.Timestamptz
+  author    String    @db.Uuid
+
+  @@unique([city, source, headline])
+  @@index([reported])
+}
