@@ -1,4 +1,4 @@
-import { usableRate } from "../inventory";
+import { knownProperty, usableRate } from "../inventory";
 import sharp from "sharp";
 import { NextResponse } from "next/server";
 import { account, db, origin } from "../identity";
@@ -14,7 +14,14 @@ export async function POST(req: Request) {
   const action = get("action"),
     id = get("id"),
     admin = user.role === "ADMIN";
-  const inventory = ["hotel", "room", "publish", "toggle"].includes(action);
+  const inventory = [
+    "hotel",
+    "room",
+    "publish",
+    "toggle",
+    "recordQuote",
+    "clearQuote",
+  ].includes(action);
   if ((inventory && !admin) || (action === "reserve" && admin)) return deny();
   const back = (message: string, section = inventory ? "Hotels" : "Bookings") =>
     NextResponse.redirect(
@@ -50,7 +57,55 @@ export async function POST(req: Request) {
       );
     let message = "",
       owner = user.id;
-    if (action === "hotel") {
+    if (action === "recordQuote" || action === "clearQuote") {
+      const property = (
+        await query(
+          `SELECT name,destination,website FROM "Hotel" WHERE id=$1 AND published AND website IS NOT NULL FOR SHARE`,
+          [id],
+        )
+      ).rows[0];
+      if (!property || !knownProperty(property)) return invalid();
+      if (action === "clearQuote") {
+        await query('DELETE FROM "DirectoryQuote" WHERE hotel=$1', [id]);
+        message = "Directory quote removed";
+      } else {
+        const arrival = get("arrival"),
+          departure = get("departure"),
+          guests = Number(get("guests")),
+          observed = Date.parse(get("observed") + "Z"),
+          total = get("soldOut") === "yes" ? null : Number(get("total"));
+        if (
+          !nights(arrival, departure) ||
+          !Number.isInteger(guests) ||
+          guests < 1 ||
+          guests > 20 ||
+          (total !== null &&
+            (!Number.isInteger(total) || total < 1 || total > 60000000)) ||
+          !Number.isFinite(observed) ||
+          new Date(observed).toISOString().slice(0, 16) !== get("observed") ||
+          get("confirmed") !== "yes"
+        )
+          return invalid();
+        const saved = await query(
+          `INSERT INTO "DirectoryQuote" (hotel,website,arrival,departure,guests,total,observed)
+        SELECT $1,$2,$3::date,$4::date,$5::int,$6::int,$7::timestamptz WHERE $7::timestamptz>now()-interval '15 minutes' AND $7::timestamptz<=now()
+        ON CONFLICT(hotel) DO UPDATE SET website=excluded.website,arrival=excluded.arrival,departure=excluded.departure,guests=excluded.guests,total=excluded.total,observed=excluded.observed
+        WHERE "DirectoryQuote".observed<excluded.observed`,
+          [
+            id,
+            property.website,
+            arrival,
+            departure,
+            guests,
+            total,
+            new Date(observed),
+          ],
+        );
+        if (!saved.rowCount)
+          return back("Use a newer check within the last 15 minutes.");
+        message = "Directory quote recorded";
+      }
+    } else if (action === "hotel") {
       const amenities = Array.from(
         new Set(
           get("amenities")

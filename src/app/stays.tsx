@@ -1,3 +1,4 @@
+import DirectoryQuote from "./directory-quote";
 import ReplayStay from "./replay-stay";
 import { reviewedPayee } from "./vendor";
 import { availableRooms, knownProperty, usableRate } from "./inventory";
@@ -262,6 +263,22 @@ FROM "Hotel" h WHERE ($1 AND website IS NULL OR NOT $1 AND published) AND ($2=''
           Number(budget) || 1000000,
         )
       : [];
+  const directory = admin
+    ? (
+        await db.query(
+          `SELECT id,name,destination,website FROM "Hotel" WHERE published AND website IS NOT NULL ORDER BY name`,
+        )
+      ).rows.filter(knownProperty)
+    : [];
+  const snapshots =
+    !admin && valid && !budget
+      ? (
+          await db.query(
+            `SELECT hotel,website,total,observed,ceil(extract(epoch from (observed+interval '15 minutes'-now()))*1000)::int AS remaining FROM "DirectoryQuote" WHERE arrival=$1 AND departure=$2 AND guests=$3 AND observed>now()-interval '15 minutes' AND observed<=now()`,
+            [arrival, departure, guests],
+          )
+        ).rows
+      : [];
   const matches = hotels
     .filter((h) => places.some(([place]) => place === h.destination))
     .filter(
@@ -280,6 +297,62 @@ FROM "Hotel" h WHERE ($1 AND website IS NULL OR NOT $1 AND published) AND ($2=''
             rooms before publishing.
           </p>
           <Property />
+          {directory.length > 0 && (
+            <details>
+              <summary>Record a directory quote</summary>
+              <p>
+                Check the official hotel site first. Each property keeps one
+                observation for 15 minutes. Voyara never books directory stock.
+              </p>
+              {directory.map((h) => (
+                <details key={h.id}>
+                  <summary>
+                    {h.name} · {h.destination}
+                  </summary>
+                  <a href={h.website} rel="noreferrer" target="_blank">
+                    Check hotel website
+                  </a>
+                  <Post action="recordQuote" id={h.id}>
+                    <Dates
+                      arrival={today()}
+                      departure={tomorrow()}
+                      guests={1}
+                    />
+                    <label>
+                      Checked at (UTC)
+                      <input type="datetime-local" name="observed" required />
+                    </label>
+                    <label>
+                      Stay total including taxes (₹)
+                      <input
+                        type="number"
+                        min="1"
+                        max="60000000"
+                        name="total"
+                      />
+                    </label>
+                    <label>
+                      <input type="checkbox" name="soldOut" value="yes" />
+                      Sold out for this search
+                    </label>
+                    <label>
+                      <input
+                        type="checkbox"
+                        name="confirmed"
+                        value="yes"
+                        required
+                      />
+                      I checked these dates and guests on the hotel website
+                    </label>
+                    <button>Record quote</button>
+                  </Post>
+                  <Post action="clearQuote" id={h.id}>
+                    <button>Remove quote</button>
+                  </Post>
+                </details>
+              ))}
+            </details>
+          )}
         </section>
       )}
       <section>
@@ -333,6 +406,9 @@ FROM "Hotel" h WHERE ($1 AND website IS NULL OR NOT $1 AND published) AND ($2=''
         </section>
       ) : (
         matches.map((h) => {
+          const quote = snapshots.find(
+            (r) => r.hotel === h.id && r.website === h.website,
+          );
           const units = rooms.filter(
             (r) => r.hotel === h.id && (admin || r.available),
           );
@@ -361,9 +437,9 @@ FROM "Hotel" h WHERE ($1 AND website IS NULL OR NOT $1 AND published) AND ($2=''
               {h.amenities.length > 0 && <p>{h.amenities.join(" · ")}</p>}
               <small>
                 {h.website
-                  ? "Hotel directory · Availability unknown · " +
+                  ? "Hotel directory · " +
                     new URL(h.website).hostname +
-                    " · Static listing, last check unknown"
+                    (quote ? " · External booking" : " · Availability unknown")
                   : "Local inventory · " +
                     (h.revised
                       ? "Updated " + h.revised.toISOString().slice(0, 10)
@@ -380,6 +456,14 @@ FROM "Hotel" h WHERE ($1 AND website IS NULL OR NOT $1 AND published) AND ($2=''
                     : "No verified vendor"}{" "}
                   · Online payments disabled
                 </p>
+              )}
+              {quote && (
+                <DirectoryQuote
+                  key={quote.observed.toISOString()}
+                  observed={quote.observed.toISOString()}
+                  total={quote.total}
+                  remaining={quote.remaining}
+                />
               )}
               <p>{h.description}</p>
               {!h.website && h.published && (

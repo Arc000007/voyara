@@ -107,6 +107,58 @@ try {
   } finally {
     await pg.query('DELETE FROM "Hotel" WHERE name=$1', [badName]);
   }
+  const directoryId = (
+    await pg.query(`SELECT id FROM "Hotel" WHERE name='Aman Kyoto'`)
+  ).rows[0].id;
+  const stamp = (n) =>
+    new Date(Date.now() - n * 60000).toISOString().slice(0, 16);
+  const record = {
+    action: "recordQuote",
+    id: directoryId,
+    arrival: day(0),
+    departure: day(1),
+    guests: "1",
+    observed: stamp(2),
+    total: "5678",
+    confirmed: "yes",
+  };
+  const listing = origin + "/dashboard?section=Stays&destination=Kyoto&q=Aman";
+  assert.equal((await post(p, record)).status(), 403);
+  for (const n of [-10, 16])
+    assert.match(
+      (await post(a, { ...record, observed: stamp(n) })).headers().location,
+      /newer/,
+    );
+  await a.getByText("Record a directory quote").click();
+  await a.locator("summary").filter({ hasText: "Aman Kyoto" }).click();
+  const edit = a
+    .locator('form:has(input[value="recordQuote"])')
+    .filter({ visible: true })
+    .first();
+  await edit.locator('[name="observed"]').fill(record.observed);
+  await edit.locator('[name="total"]').fill(record.total);
+  await edit.locator('[name="confirmed"]').check();
+  await edit.getByRole("button", { name: "Record quote" }).click();
+  await check(a, "Directory quote recorded");
+  assert.match((await post(a, record)).headers().location, /newer/);
+  await p.goto(listing);
+  await check(p, "₹5,678 total for this search");
+  assert.equal(await p.getByText("Confirm reservation").count(), 0);
+  await p.goto(listing + "&guests=2");
+  await check(p, "Availability unknown");
+  assert.match(
+    (await post(a, { ...record, observed: stamp(1), soldOut: "yes" })).headers()
+      .location,
+    /recorded/,
+  );
+  await p.goto(listing);
+  await check(p, "Sold out for this search");
+  await post(a, { action: "clearQuote", id: directoryId });
+  await p.reload();
+  await check(p, "Availability unknown");
+  console.log(
+    "Directory observation authorization, expiry, replacement, exact matching and removal passed",
+  );
   const unit = (
     await pg.query(
       'SELECT r.id,r.hotel FROM "Room" r JOIN "Hotel" h ON h.id=r.hotel WHERE h.name=$1',
