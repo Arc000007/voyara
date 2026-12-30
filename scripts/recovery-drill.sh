@@ -48,6 +48,7 @@ const db=new Client({connectionString:process.env.DATABASE_URL})
 await db.connect()
 assert.equal((await db.query("SELECT value FROM drill_marker")).rows[0].value,42)
 await db.query('SELECT confirmation FROM "Booking" LIMIT 0')
+await db.query('SELECT w.enrollment,i.delivered,p.cid FROM "Wallet" w,"Incident" i,"PublicBlock" p LIMIT 0')
 await db.end()
 console.log("Restored migrated schema and original synthetic marker")
 JS
