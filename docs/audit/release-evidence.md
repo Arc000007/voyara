@@ -23,10 +23,10 @@ Scope: synthetic accounts and reservations in a disposable PostgreSQL cluster, C
 | V15 | Local CID gateway, missing object and stale CID rejection, private images | No public gateway or pinning configured. |
 | V16 | Test wallet, pool positions, stale offers, fees, resale, volume and pool ranking | Hypothetical annualized fees are not earned yield. |
 | V17 | Sector counts, time bands, colour legend and no-data handling | Required permission and provenance for the Pune workbook remain unknown. |
-| V18 | Confirmed city selection, topic classification, critical flags, source links, expiry | Local RSS and Atom drafts passed. Three centres only, no scheduled live ingestion. |
+| V18 | Confirmed city selection, topic classification, critical flags, source links, expiry | Local RSS and Atom drafts passed. USGS refresh requires admin review. Fifteen centres, no scheduled ingestion. |
 | V19 | Isolated in-app updates, city selection, retry after failure, deduplicated reads and age limits | Polling only. No operating-system push. |
 | V20 | [Voice controls and fallback](../architecture/assistant-checks.md) | Physical microphone and installed language packs. |
-| V21 | Consent-based local photo quality, itinerary advisory isolation, incident drafts, phrase translation | No semantic photo inference or external model evaluation. Offline translation needs physical device validation. |
+| V21 | Consent-based on-device scene and quality checks, itinerary advisory isolation, incident drafts, phrase translation | No field accuracy or external model evaluation. Offline translation needs physical device validation. |
 | V22 | [Navigation, keyboard access and mobile recovery](../architecture/navigation.md) | Screen reader and physical device review. |
 | V23 | Six duty assignments, access boundaries, end-session, suspension, reactivation and erasure | Production identity-provider validation. |
 | V24 | Local stock and directory separation, quote provenance | Local directory mapping and duplicate checks passed. No live supplier contract. |
@@ -50,3 +50,22 @@ Use a clean test environment without developer credentials. [Browser checks](../
 Run PG_BIN=/absolute/path/to/postgres/bin sh scripts/recovery-drill.sh from a disposable checkout with a clean environment. This creates a new isolated cluster, applies the first 19 migrations, records a marker, makes an offline copy, upgrades, removes the marker, rolls back to the copy and upgrades again on loopback. The drill checks the schema and original marker before teardown. It is not a backup of any existing installation.
 
 Run node scripts/check-parity.mjs --release before a release. A local implementation does not satisfy the Verified gate by itself.
+
+## Local regression coverage at baa0f72
+
+[Application and suite revision](https://github.com/Arc000007/voyara/commit/baa0f729a9372612bd2a25cb2bab1e75a917c27e). Run the [isolated suite](../../scripts/local-acceptance.sh) with `--identity`. The simulator listens on loopback port 8899. Run one suite at a time. If any child process exits, discard the run and check for port conflicts before retrying. Do not stop unrelated services.
+
+| Coverage IDs | Local checks and alternate cases | Evidence |
+|---|---|---|
+| V01, V02, V06, V12 | Visit renewal, duplicate denial, QR and typed proof, expiry, revocation, supply and rollback | [Dashboard](../../scripts/dashboard-test.mjs), [mint](../../chains/tests/mint.mjs) |
+| V03, V08, V09, V13, V14, V16, V24 | Availability conflicts, local directory, cancellation, suspension, dispute isolation, escrow replay, resale and fees | [Booking](../../scripts/booking-test.mjs), [exchange](../../scripts/workflows-check.mjs), [contracts](../../chains/tests/evm.mjs) |
+| V04, V07, V15, V19 | Offline retry, owner-only image attachment, dispatch, e-FIR handoff, mismatch and terminal state | [Dashboard](../../scripts/dashboard-test.mjs) |
+| V05, V10, V17, V18 | GPS fallback, zone noise, permission loss, manual confirmation, history, feed failure, rejection and expiry | [Dashboard](../../scripts/dashboard-test.mjs), [planner](../../scripts/planner-check.mjs) |
+| V11 | Account changes, role isolation, replay and reconnect | [Wallets](../../scripts/wallet-test.mjs) |
+| V20, V21 | Local retrieval, follow-ups, citation isolation, voice consent, translation fallback, image quality, model abstention and unavailable weights | [Planner](../../scripts/planner-check.mjs), [evaluation](../../scripts/ai-test.mjs) |
+| V22, V23 | Public keyboard navigation, theme persistence, role separation, local verification and reset | [Browser](../../scripts/readiness-browser.mjs), [identity](../../scripts/auth-test.mjs) |
+| V25, V26 | Schema restore, outage and recovery, explicit method and route assertions | [Recovery](../../scripts/recovery-drill.sh), [route inventory](../../scripts/release-matrix.mjs), [assertions](../../scripts/readiness-browser.mjs) |
+
+An additional isolated browser check supplied controlled logits for each class and a tie. The worker returned the four corresponding labels and abstained on the tie. Seven generated textures produced inconclusive results with the actual model. These probes test output handling. They cannot estimate real-world accuracy.
+
+This matrix covers local paths. Route assertions do not measure every state combination. Physical devices, independent accessibility review, live providers, production concurrency targets and emergency classification accuracy remain outside this evidence.

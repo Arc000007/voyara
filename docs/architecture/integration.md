@@ -14,7 +14,7 @@ Use Market with two traveller accounts. Claim test TRAVEL once per account. A fu
 
 ## Planner and communications
 
-Create a trip, then open Planner. Save time, activity and estimated cost. Concurrent edits are revision checked. Only recent same-city reviewed reports are included. Incident drafts require manual submission. Microphone use requires explicit consent and on-device browser support. Phrase translations are limited to a built-in vocabulary. Text works without the microphone. General translation, photo analysis and provider evaluations remain open.
+Create a trip, then open Planner. Save time, activity and estimated cost. Concurrent edits are revision checked. Only recent same-city reviewed reports are included. Incident drafts require manual submission. Microphone use requires explicit consent and on-device browser support. Phrase translations are limited to a built-in vocabulary. Text works without the microphone. See [local photo checks](assistant-checks.md) for scene limitations. General translation and provider evaluations remain open.
 
 Alerts polls every ten seconds while mounted and supports a city selection, incident and support updates, and per-account read markers. Admin counts are a snapshot on page load. This is in-app polling without push delivery or responder guarantees.
 
