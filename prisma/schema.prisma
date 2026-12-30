@@ -119,6 +119,7 @@ model Event {
 }
 
 model Hotel {
+  publicBlock PublicBlock?
   amenities String[] @default([])
   city String @default("")
   photo Bytes?
@@ -249,6 +250,7 @@ model Advisory {
 }
 
 model Incident {
+  delivered DateTime? @db.Timestamptz
   files Evidence[]
   id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   owner        String    @db.Uuid
@@ -389,4 +391,11 @@ model SandboxCharge {
   amount Int
   created DateTime @default(now()) @db.Timestamptz
   refunded DateTime? @db.Timestamptz
+}
+
+model PublicBlock {
+ hotel String @id @db.Uuid
+ property Hotel @relation(fields: [hotel], references: [id], onDelete: Cascade)
+ cid String
+ @@index([cid])
 }

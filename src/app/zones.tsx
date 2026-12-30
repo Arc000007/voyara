@@ -252,6 +252,20 @@ export default function Zones() {
         {alerts.map((item) => (
           <li key={item.id}>
             <strong>{item.title}</strong>
+            <details>
+              <summary>Report to local desk</summary>
+              <form method="post" action="/actions">
+                <input type="hidden" name="action" value="reportIncident" />
+                <input type="hidden" name="section" value="Help" />
+                <input type="hidden" name="kind" value="Zone" />
+                <input type="hidden" name="note" value={item.title} />
+                <p>
+                  Send only the event label. Leaving Zones stops monitoring. No
+                  emergency services are contacted.
+                </p>
+                <button disabled={offline}>Queue zone report</button>
+              </form>
+            </details>
             {item.ack ? (
               "Acknowledged"
             ) : (

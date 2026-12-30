@@ -91,6 +91,7 @@ export async function POST(req: Request) {
     }
     if (
       [
+        "delivered",
         "dispatch",
         "acknowledge",
         "escalate",
@@ -102,9 +103,15 @@ export async function POST(req: Request) {
       let result;
       if (action === "dispatch" && admin) {
         result = await db.query(
-          `UPDATE "Incident" i SET operator=u.id,acknowledged=NULL FROM "User" u WHERE i.id=$1 AND i.resolved IS NULL AND u.id::text=$2 AND u.status='ACTIVE' AND u.duty='OPERATOR' AND u.id<>i.owner AND i.operator IS DISTINCT FROM u.id`,
+          `UPDATE "Incident" i SET operator=u.id,delivered=NULL,acknowledged=NULL FROM "User" u WHERE i.id=$1 AND i.resolved IS NULL AND u.id::text=$2 AND u.status='ACTIVE' AND u.duty='OPERATOR' AND u.id<>i.owner AND i.operator IS DISTINCT FROM u.id`,
           [id, field("operator")],
         );
+      } else if (action === "delivered" && user.duty === "OPERATOR") {
+        const result = await db.query(
+          `UPDATE "Incident" SET delivered=coalesce(delivered,now()) WHERE id=$1 AND operator=$2 AND resolved IS NULL AND EXISTS(SELECT 1 FROM "User" WHERE id=$2 AND status='ACTIVE' AND duty='OPERATOR')`,
+          [id, owner],
+        );
+        return result.rowCount ? new Response(null, { status: 204 }) : denied();
       } else if (action === "clearLocation" && !admin) {
         result = await db.query(
           'UPDATE "Incident" SET location=NULL WHERE id=$1 AND owner=$2',
@@ -121,7 +128,7 @@ export async function POST(req: Request) {
       ) {
         const ack = action === "acknowledge";
         result = await db.query(
-          `UPDATE "Incident" SET ${ack ? "acknowledged=now()" : "resolved=now(),location=NULL"} WHERE id=$1 AND operator=$2 AND resolved IS NULL AND acknowledged IS ${ack ? "" : "NOT"} NULL AND EXISTS(SELECT 1 FROM "User" WHERE id=$2 AND duty='OPERATOR' AND status='ACTIVE')`,
+          `UPDATE "Incident" SET ${ack ? "delivered=coalesce(delivered,now()),acknowledged=now()" : "resolved=now(),location=NULL"} WHERE id=$1 AND operator=$2 AND resolved IS NULL AND acknowledged IS ${ack ? "" : "NOT"} NULL AND EXISTS(SELECT 1 FROM "User" WHERE id=$2 AND duty='OPERATOR' AND status='ACTIVE')`,
           [id, owner],
         );
       }

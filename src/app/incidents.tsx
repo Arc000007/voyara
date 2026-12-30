@@ -1,6 +1,6 @@
 import Evidence from "./evidence";
 import { db } from "./identity";
-import { Updates, ReportForm } from "./incident-controls";
+import { Delivery, Updates, ReportForm } from "./incident-controls";
 import "./nearby.css";
 import "./safety.css";
 export default async function Incidents({
@@ -92,6 +92,15 @@ export default async function Incidents({
                   : "Queued"}
             {r.escalated && !r.resolved ? " · Escalated" : ""}
           </h3>
+          {r.operator === owner && !r.delivered && !r.resolved && (
+            <Delivery id={r.id} />
+          )}
+          {r.delivered && (
+            <p>
+              Delivered to local operator dashboard ·{" "}
+              {r.delivered.toISOString()}
+            </p>
+          )}
           <p>{r.note}</p>
           {r.location && <p>GPS · {r.location}</p>}
           <Evidence
