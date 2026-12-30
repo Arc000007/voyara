@@ -2,7 +2,7 @@
 import { useRef, useState } from "react";
 import { recent, sourceHost } from "./advisory";
 type Story = { headline: string; source: string; reported: string };
-function readFeed(xml: string) {
+function readFeed(xml: string, usgs = false) {
   if (/<!DOCTYPE|<!ENTITY|<\?xml-stylesheet/i.test(xml)) throw Error();
   const doc = new DOMParser().parseFromString(xml, "application/xml");
   if (doc.querySelector("parsererror")) throw Error();
@@ -22,7 +22,9 @@ function readFeed(xml: string) {
       ""
     ).trim();
     const date =
-      node.querySelector("pubDate,published")?.textContent?.trim() || "";
+      node
+        .querySelector(usgs ? "updated" : "pubDate,published")
+        ?.textContent?.trim() || "";
     const time = Date.parse(date);
     if (
       !headline ||
@@ -36,8 +38,15 @@ function readFeed(xml: string) {
       continue;
     const url = new URL(source);
     if (url.search || url.hash) continue;
+    if (
+      usgs &&
+      (url.origin !== "https://earthquake.usgs.gov" ||
+        !url.pathname.startsWith("/earthquakes/eventpage/") ||
+        headline.length > 147)
+    )
+      continue;
     found.set(url.href, {
-      headline,
+      headline: usgs ? "Earthquake · " + headline : headline,
       source: url.href,
       reported: new Date(time).toISOString().slice(0, 16),
     });
@@ -53,8 +62,60 @@ export default function NewsImport({
   const [items, show] = useState<Story[]>([]);
   const [note, message] = useState("");
   const revision = useRef(0);
+  async function load(read: () => Promise<string>, usgs = false) {
+    const id = ++revision.current;
+    show([]);
+    message(
+      usgs ? "Fetching public earthquake updates…" : "Reading on this device…",
+    );
+    try {
+      const xml = await read();
+      if (id !== revision.current) return;
+      if (xml.length > 512000) throw Error();
+      const rows = readFeed(xml, usgs);
+      show(rows);
+      message(
+        rows.length
+          ? "Choose a headline to review. Nothing has been published."
+          : "No eligible stories in the past 24 hours.",
+      );
+    } catch {
+      if (id === revision.current)
+        message(
+          usgs
+            ? "USGS unavailable. Conditions unknown. Try again or import a file."
+            : "Cannot read this feed. Use RSS or Atom up to 500 KB.",
+        );
+    }
+  }
   return (
     <div className="advisory-suggestion">
+      <button
+        type="button"
+        onClick={() =>
+          load(async () => {
+            const response = await fetch(
+              "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_day.atom",
+              {
+                credentials: "omit",
+                cache: "no-store",
+                referrerPolicy: "no-referrer",
+                redirect: "error",
+                signal: AbortSignal.timeout(10000),
+              },
+            );
+            if (!response.ok) throw Error();
+            return response.text();
+          }, true)
+        }
+      >
+        Refresh USGS earthquakes
+      </button>
+      <p>
+        Worldwide, magnitude 4.5 and above. Uses the USGS update time. Check
+        local relevance before publishing. Refresh contacts USGS without sending
+        your location.
+      </p>
       <label>
         Review an RSS or Atom file
         <input
@@ -64,23 +125,10 @@ export default function NewsImport({
             const file = e.target.files?.[0];
             e.target.value = "";
             if (!file) return;
-            const id = ++revision.current;
-            show([]);
-            message("Reading on this device…");
-            try {
+            await load(async () => {
               if (file.size > 512000) throw Error();
-              const rows = readFeed(await file.text());
-              if (id !== revision.current) return;
-              show(rows);
-              message(
-                rows.length
-                  ? "Choose a headline to review. Nothing has been published."
-                  : "No eligible stories in the past 24 hours.",
-              );
-            } catch {
-              if (id === revision.current)
-                message("Cannot read this feed. Use RSS or Atom up to 500 KB.");
-            }
+              return file.text();
+            });
           }}
         />
       </label>
