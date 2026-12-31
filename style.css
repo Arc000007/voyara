@@ -1,0 +1,275 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  --bg: #f4f6fa;
+  --fg: #101722;
+  --card: white;
+  --sub: #515d70;
+  --blue: #065fc8;
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font:
+    16px/1.55 -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
+}
+body.dark {
+  color-scheme: dark;
+  --bg: #0b0d10;
+  --card: #191d24;
+  --fg: #f7f9ff;
+  --sub: #b5c1d4;
+  --blue: #86bdff;
+}
+header,
+article,
+details {
+  background: var(--card);
+}
+main,
+.bar {
+  width: min(1152px, 92%);
+  margin: auto;
+}
+.bar,
+.info,
+strong,
+nav,
+.check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.bar,
+.info,
+.check {
+  justify-content: space-between;
+}
+.bar {
+  padding: 17px 0;
+}
+strong {
+  font-size: 25px;
+  letter-spacing: -1.2px;
+}
+.info,
+footer {
+  padding: 16px 0;
+  font-size: 14px;
+  color: var(--sub);
+}
+button,
+select,
+input,
+summary {
+  font: inherit;
+  cursor: pointer;
+  color: inherit;
+}
+button,
+select {
+  border: 0;
+  background: var(--bg);
+  border-radius: 24px;
+  font-size: 15px;
+  font-weight: 600;
+  padding: 11px 17px;
+}
+button:hover {
+  filter: brightness(0.92);
+}
+button:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+button[aria-pressed="true"] {
+  background: var(--fg);
+  color: var(--bg);
+}
+button.primary {
+  background: #065fc8;
+  color: white;
+}
+#reset,
+a,
+small {
+  color: var(--blue);
+}
+#reset {
+  padding: 5px;
+}
+.hero {
+  position: relative;
+  border-radius: 32px;
+  overflow: hidden;
+  isolation: isolate;
+  color: white;
+  background: #172944;
+}
+.hero img,
+.hero:before {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: -2;
+}
+.hero:before {
+  content: "";
+  background:
+    linear-gradient(90deg, #05142bd9, transparent 88%),
+    linear-gradient(0deg, #06122c6e, transparent);
+  z-index: -1;
+}
+.copy {
+  padding: clamp(28px, 5vw, 66px);
+}
+small {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+}
+.hero small {
+  color: white;
+}
+h1,
+h2 {
+  letter-spacing: -0.045em;
+  line-height: 1.05;
+  margin: 14px 0;
+}
+h1 {
+  font-size: clamp(50px, 7vw, 92px);
+}
+h2 {
+  font-size: 27px;
+}
+.copy p {
+  margin: 0 0 38px;
+  font-size: 19px;
+}
+#places {
+  display: flex;
+  gap: 8px;
+}
+#places button {
+  background: #132236bb;
+  color: white;
+  border: 1px solid #ffffff70;
+}
+#places button[aria-pressed="true"] {
+  color: #101722;
+  background: white;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px;
+  margin: 18px 0;
+}
+article,
+details {
+  padding: 26px;
+  border-radius: 24px;
+  min-width: 0;
+}
+article p,
+details p,
+label {
+  color: var(--sub);
+}
+label {
+  display: block;
+  margin: 16px 0 6px;
+}
+select,
+input {
+  width: 100%;
+  max-width: 100%;
+  margin-bottom: 10px;
+}
+input {
+  font-size: 15px;
+}
+.check > div:first-child {
+  max-width: 60%;
+}
+.check > div {
+  min-width: 0;
+}
+details,
+#queue {
+  margin: 18px 0;
+}
+summary {
+  font-weight: 600;
+}
+p:empty {
+  display: none;
+}
+#receipt {
+  overflow-wrap: anywhere;
+}
+footer {
+  text-align: center;
+}
+@media (max-width: 850px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+  .check {
+    display: block;
+  }
+  .check > div:first-child {
+    max-width: none;
+  }
+  .bar {
+    flex-wrap: wrap;
+  }
+  nav {
+    order: 3;
+    width: 100%;
+  }
+  nav button {
+    flex: 1;
+  }
+  .info {
+    font-size: 13px;
+  }
+  button {
+    padding: 10px 12px;
+  }
+  .copy {
+    padding: 30px 20px;
+  }
+  .hero:before {
+    background: linear-gradient(90deg, #04142be6, #05132a55);
+  }
+  #reset {
+    white-space: nowrap;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  button,
+  body,
+  article {
+    transition:
+      background-color 0.25s,
+      transform 0.25s;
+  }
+  button:active {
+    transform: scale(0.96);
+  }
+  .hero img {
+    animation: reveal 0.65s ease-out;
+  }
+  @keyframes reveal {
+    from {
+      transform: scale(1.06);
+    }
+  }
+}
