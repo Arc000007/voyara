@@ -42,7 +42,7 @@ self.onmessage = async ({ data: file }) => {
       return;
     }
     const model = await ort.InferenceSession.create(
-      "/classifier/disaster.onnx",
+      new URL("./disaster.onnx", import.meta.url).href,
       { executionProviders: ["wasm"] },
     );
     const { scores } = await model.run({
