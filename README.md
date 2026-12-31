@@ -6,6 +6,8 @@
 
 **[Try the browser demo](https://arc000007.github.io/voyara/)** · [Demo walkthrough](portfolio/README.md) · [Run the full app](#installation-and-setup) · [Release evidence](docs/audit/issue-49.md)
 
+[![Voyara home page with digital passport, tourist safety and blockchain escrow previews](docs/screenshots/home.png)](docs/screenshots/home.png)
+
 Voyara connects travel planning, room inventory and visitor safety in one application. Travellers manage their trips. Administrators manage access and assign cases. Designated staff verify passes, acknowledge incidents and review complaints.
 
 | Experience | What to try | Where state lives |
@@ -19,7 +21,7 @@ Voyara connects travel planning, room inventory and visitor safety in one applic
 
 ## Contents
 
-[Overview](#overview) · [Features](#features) · [Architecture](#system-architecture) · [Stack](#technical-stack) · [Structure](#project-structure)
+[Overview](#overview) · [Product tour](#product-tour) · [Features](#features) · [Architecture](#system-architecture) · [Stack](#technical-stack) · [Structure](#project-structure)
 
 [Setup](#installation-and-setup) · [Configuration](#environment-variables) · [Workflows](#application-workflow) · [API](#api-documentation) · [Data model](#database-design)
 
@@ -30,6 +32,30 @@ Voyara connects travel planning, room inventory and visitor safety in one applic
 A booking establishes where someone plans to stay. It says little about who may verify a visit or whether anyone has acted on a request for help. Voyara models these as separate decisions with different permissions and evidence.
 
 For example, a traveller can present a short-lived code without handing a verifier their account. During a safety exercise, the dashboard distinguishes a report appearing on an operator’s screen from that person explicitly acknowledging it. A team can rehearse both handoffs locally with separate browser profiles.
+
+### Product tour
+
+Captured from the full local app with fictional accounts. Select any screenshot to inspect it at full size.
+
+| Traveller dashboard | Stay discovery |
+| --- | --- |
+| [![Kyoto trip, trusted contact and saved destinations](docs/screenshots/overview.png)](docs/screenshots/overview.png) | [![Dark theme stay search with dates, guest count and a Kyoto directory listing](docs/screenshots/discover.png)](docs/screenshots/discover.png) |
+
+**One report, two perspectives.** A traveller requests help after missing a shuttle. The same queued report appears in the administrator’s workspace, ready for assignment to an operator. This exercise stays inside Voyara.
+
+| Traveller · Request and escalation | Administrator · Review and assignment |
+| --- | --- |
+| [![Traveller help desk with a queued zone report and an escalation button](docs/screenshots/safety.png)](docs/screenshots/safety.png) | [![Admin desk showing the same shuttle report and operator selection](docs/screenshots/desk.png)](docs/screenshots/desk.png) |
+
+<details>
+<summary>Mobile views · Home and trip dashboard in dark mode</summary>
+
+<p align="center">
+  <a href="docs/screenshots/phone.png"><img src="docs/screenshots/phone.png" width="40%" alt="Mobile homepage with digital passport artwork"></a>
+  <a href="docs/screenshots/trip.png"><img src="docs/screenshots/trip.png" width="40%" alt="Mobile dashboard showing a Kyoto trip and safety shortcuts"></a>
+</p>
+
+</details>
 
 ## Features
 
