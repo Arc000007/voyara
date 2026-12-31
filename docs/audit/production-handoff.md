@@ -24,3 +24,11 @@
 For local use, defaults remain loopback ports 3000 and 8080. For deployment set VOYARA_ORIGIN and VOYARA_IDENTITY_ORIGIN to canonical HTTPS origins without paths or trailing slashes. Register the application origin plus /auth/callback and the logout destination / in each realm for voyara-web. Configure these through the deployment environment. Never commit real secrets.
 
 Run node scripts/origins-test.mjs with Node 22.18 or later. Follow [the isolated checks](release-evidence.md) and confirm every assertion passes. The route inventory checks specific responses and cannot certify entire workflows. Run node scripts/check-parity.mjs --release as the final gate. Keep release blocked until independent evidence exists for all groups.
+
+## Public portfolio release
+
+Only the output of scripts/build-demo.mjs belongs on GitHub Pages. The tab-local demonstration has no account system, durable inventory, dispatch, payment, or public chain writes. Keep the backend separate. Confirm the existing public repository visibility is intentional before sharing source links.
+
+Closing the backlog at the owner's request does not certify these production dependencies. The [release evidence](issue-49.md), [coverage register](feature-parity.md) and [Devnet guide](../devnet.md) remain the records of outstanding work. External email, optional 3D directions, physical device checks and public program deployment remain deferred.
+
+For a full pilot, provision an HTTPS application host with persistent services, a separate Keycloak origin, PostgreSQL and pgvector, verified email delivery and backup monitoring. Replace loopback-only redirects and local chain sockets with a reviewed deployment configuration. Keep any live wallet, personal data and emergency integrations disabled until separately authorized and tested.

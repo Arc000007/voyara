@@ -17,7 +17,7 @@ output=$(node scripts/build-demo.mjs)
 python3 -m http.server 48683 --bind 127.0.0.1 --directory "$output"
 ```
 
-In another terminal with Chrome and the Playwright Firefox and WebKit binaries installed, run `node scripts/demo-test.mjs http://127.0.0.1:48683`. Use HTTPS for remote hosting because receipt verification requires a secure context. Publish only the generated directory at the domain root. The demo requires no environment file, database, account or external API.
+In another terminal with Chrome and the Playwright Firefox and WebKit binaries installed, run `node scripts/demo-test.mjs http://127.0.0.1:48683`. Use HTTPS for remote hosting because receipt verification requires a secure context. Publish only the generated directory. Keep its relative asset paths intact. The demo requires no environment file, database, account or external API.
 
 ## Full project
 

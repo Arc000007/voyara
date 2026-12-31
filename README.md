@@ -2,7 +2,7 @@
 
 Tourist safety, digital identity and travel management by Archit Bagad.
 
-[Interactive demo guide](portfolio/README.md) · [Architecture](docs/architecture/integration.md) · [Release checks](docs/audit/issue-49.md)
+[Try the public demo](https://arc000007.github.io/voyara/) · [Interactive demo guide](portfolio/README.md) · [Architecture](docs/architecture/integration.md) · [Release checks](docs/audit/issue-49.md)
 
 Try both roles with sample data. Book a stay, verify its local receipt and resolve a simulated incident. The demo runs entirely in the browser and keeps the full backend private.
 
