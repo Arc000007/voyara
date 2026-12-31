@@ -1,3 +1,4 @@
+import SolanaPanel from "./solana-panel";
 import Evidence from "./evidence";
 import { db } from "./identity";
 import { categories, priorities, digest } from "./complaint";
@@ -95,6 +96,7 @@ export default async function Complaints({
             </h3>
             <p>Reference · {c.id}</p>
             <p>{c.description}</p>
+            <SolanaPanel kind="Complaints" id={c.id} />
             <p>
               {c.location} · {c.contact}
             </p>
