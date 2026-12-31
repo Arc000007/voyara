@@ -63,11 +63,15 @@ export async function issuer(
     12000,
   );
 }
-function localRequest<T>(payload: object, timeout: number): Promise<T | null> {
+export function localRequest<T>(
+  payload: object,
+  timeout: number,
+  socket: "issuer" | "solana" = "issuer",
+): Promise<T | null> {
   return new Promise((resolve) => {
     const req = request(
       {
-        socketPath: process.cwd() + "/chains/build/issuer.sock",
+        socketPath: process.cwd() + "/chains/build/" + socket + ".sock",
         method: "POST",
         timeout,
       },

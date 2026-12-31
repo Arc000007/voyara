@@ -1,3 +1,4 @@
+import SolanaPanel from "./solana-panel";
 import { accessZones } from "./access";
 import { db } from "./identity";
 import { issuer, type Visit } from "./visit";
@@ -21,11 +22,26 @@ export default async function Visits({ owner }: { owner: string }) {
     'SELECT * FROM "Passport" WHERE owner=$1 ORDER BY created DESC',
     [owner],
   );
+  const sol = (
+    await db.query(
+      `SELECT address FROM "Wallet" WHERE owner=$1 AND network='Solana'`,
+      [owner],
+    )
+  ).rows[0];
   const online = await issuer("deployment");
   return (
     <div className="split">
       <section>
         <h2>Digital tourist passport</h2>
+        {trips.map((t) => (
+          <div key={t.id}>
+            <b>
+              {t.destination} · {t.start}
+            </b>
+            <SolanaPanel kind="Passport" id={t.id} wallet={sol?.address} />
+          </div>
+        ))}
+        <h3>EVM passport</h3>
         <p>
           Local demonstration only. This pass is not a government ID. The QR
           contains a reference, not proof of identity.

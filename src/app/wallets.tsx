@@ -93,7 +93,12 @@ export default function Wallets({ initial }: { initial: Links }) {
       } else {
         const result =
           network === "Solana"
-            ? (await request("balance", network)).lamports
+            ? (
+                await request(
+                  action === "Devnet balance" ? "devnetBalance" : "balance",
+                  network,
+                )
+              ).lamports
             : await (
                 await evm()
               ).request({
@@ -107,7 +112,11 @@ export default function Wallets({ initial }: { initial: Links }) {
           digits.slice(0, -scale) +
             "." +
             (digits.slice(-scale).replace(/0+$/, "") || "0") +
-            (network === "Solana" ? " test SOL" : " test ETH"),
+            (network === "Solana"
+              ? action === "Devnet balance"
+                ? " Devnet SOL"
+                : " test SOL"
+              : " test ETH"),
         );
       }
     } catch (e) {
@@ -135,9 +144,18 @@ export default function Wallets({ initial }: { initial: Links }) {
         <div key={network} className="entry">
           <b>{network}</b>
           {links[network] && <p>{links[network]}</p>}
+          {network === "Solana" && links[network] && (
+            <p>
+              Balance uses the local validator. Devnet balance shares your
+              linked public address with Solana’s public Devnet RPC for a
+              read-only check. Local NFTs stay in LiteSVM.
+            </p>
+          )}
           <div className="wallet-actions">
             {(links[network]
-              ? ["Balance", "Unlink"]
+              ? network === "Solana"
+                ? ["Balance", "Devnet balance", "Unlink"]
+                : ["Balance", "Unlink"]
               : network === "EVM"
                 ? ["Connect EVM"]
                 : ["Phantom", "Solflare"]

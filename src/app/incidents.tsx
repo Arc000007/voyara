@@ -1,3 +1,4 @@
+import SolanaPanel from "./solana-panel";
 import Evidence from "./evidence";
 import { db } from "./identity";
 import { Delivery, Updates, ReportForm } from "./incident-controls";
@@ -102,6 +103,7 @@ export default async function Incidents({
             </p>
           )}
           <p>{r.note}</p>
+          <SolanaPanel kind="Help" id={r.id} />
           {r.location && <p>GPS · {r.location}</p>}
           <Evidence
             kind="incident"

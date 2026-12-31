@@ -1,3 +1,4 @@
+import SolanaPanel from "./solana-panel";
 import Market from "./market";
 import Disputes from "./disputes";
 import Planner from "./planner";
@@ -344,6 +345,9 @@ export async function Board({
             />
           )}
         {tab === "Complaints" && <Complaints owner={user.id} admin={admin} />}
+        {tab === "Verify" && user.duty === "VERIFIER" && (
+          <SolanaPanel kind="Verify" />
+        )}
         {tab === "Vendors" && (
           <Vendors
             admin={admin}
