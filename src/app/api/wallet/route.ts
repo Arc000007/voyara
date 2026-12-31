@@ -34,7 +34,8 @@ export async function POST(req: Request) {
   const { action, network, address, signature } = body ?? {};
   if (network !== "EVM" && network !== "Solana")
     return fail("Unsupported network.");
-  if (action === "balance" && network === "Solana") {
+  const devnet = action === "devnetBalance";
+  if ((action === "balance" || devnet) && network === "Solana") {
     const { rows } = await db.query(
       `SELECT address FROM "Wallet" WHERE owner=$1 AND network='Solana'`,
       [user.id],
@@ -42,19 +43,29 @@ export async function POST(req: Request) {
     if (!rows.length) return fail("Link a wallet first.");
     try {
       const rpc = async (method: string, params: string[] = []) => {
-        const response = await fetch("http://127.0.0.1:8899", {
-          method: "POST",
-          redirect: "error",
-          signal: AbortSignal.timeout(2000),
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
-        });
-        return (await response.json()).result;
+        const response = await fetch(
+          devnet ? "https://api.devnet.solana.com" : "http://127.0.0.1:8899",
+          {
+            cache: "no-store",
+            method: "POST",
+            redirect: "error",
+            signal: AbortSignal.timeout(devnet ? 8000 : 2000),
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+          },
+        );
+        const payload = await response.json();
+        if (!response.ok || payload.error) throw Error();
+        return payload.result;
       };
-      const genesis = process.env.SOLANA_LOCAL_GENESIS;
+      const genesis = devnet
+        ? "EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG"
+        : process.env.SOLANA_LOCAL_GENESIS;
       if (!genesis || (await rpc("getGenesisHash")) !== genesis)
         return fail(
-          "Start a matching local Solana validator to see balances.",
+          devnet
+            ? "Devnet network mismatch. Address withheld."
+            : "Start a matching local Solana validator to see balances.",
           409,
         );
       const balance = await rpc("getBalance", [rows[0].address]);
@@ -62,7 +73,12 @@ export async function POST(req: Request) {
         return fail("Balance unavailable.");
       return Response.json({ lamports: balance.value });
     } catch {
-      return fail("Local validator unavailable.", 503);
+      return fail(
+        devnet
+          ? "Devnet unavailable. Retry later."
+          : "Local validator unavailable.",
+        503,
+      );
     }
   }
   if (action === "unlink") {

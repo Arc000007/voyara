@@ -74,6 +74,11 @@ try {
   await go(p, "Account");
   await click(p, "Phantom");
   await check(p, "Wallet linked.");
+  if (process.env.TEST_DEVNET_READ === "1") {
+    await click(p, "Devnet balance");
+    await check(p, "0 Devnet SOL");
+    console.log("Live Devnet genesis and fresh test wallet balance passed");
+  }
   async function panel(page, section) {
     await go(page, section);
     const box = page.locator(".solana-panel").first();

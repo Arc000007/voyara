@@ -20,3 +20,11 @@ The optional service accepts requests over a private Unix socket. Case synchroni
 ## Evidence
 
 On the isolated Phase 34 instance the production build, local ledger test and scripts/solana-browser.mjs passed. The browser test uses a generated Ed25519 key and emulated Phantom interface, temporary role sessions and a clean disposable database. It uses the dashboard for assignment, acknowledgement, escalation, resolution and closure. Use only with TEST_PASSPORT=1, PREVIEW_ORIGIN pointing to the isolated loopback app, and DATABASE_URL pointing to its disposable database. Never use a shared or production database. A real browser wallet and Devnet remain untested.
+
+## Read-only Devnet check
+
+In the [Phantom extension](https://help.phantom.com/articles/view-testnets-in-phantom-5997313271699), select Settings → Developer Settings → Testnet Mode → Solana Devnet. Use an empty test account. Open Account → Wallets in Voyara and sign only the expected linking message on loopback. This message establishes control of the address for the local application.
+
+Choose Devnet balance to explicitly share the linked public address with the Solana Devnet RPC provider. The server first checks the cluster genesis hash, then requests the balance. A fresh address normally returns 0 Devnet SOL. The plain Balance button still targets a separate local validator. No faucet, transfer, paid key or transaction approval is needed. Devnet reads do not move the local NFT or publish emergency information.
+
+Set TEST_DEVNET_READ=1 only when intentionally running the optional network check in scripts/solana-browser.mjs. It submits the generated fixture public address only. The remaining integration checks use local services.
