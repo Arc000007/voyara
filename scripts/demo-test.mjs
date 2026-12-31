@@ -42,7 +42,7 @@ for (const engine of [chromium, firefox, webkit]) {
       await p
         .locator("#match")
         .filter({ hasText: /visual match/i })
-        .waitFor({ timeout: 50000 });
+        .waitFor({ timeout: 190000 });
     }
     console.log(engine.name(), "passed");
   } finally {

@@ -158,7 +158,7 @@ el("file").onchange = () => {
     label("match", "Use a JPEG or PNG up to 3 MB.");
     return;
   }
-  label("match", "Checking locally…");
+  label("match", "Checking on this device… The first download is about 27 MB. Your photo stays here.");
   const worker = (job = new Worker("classifier/worker.mjs", {
     type: "module",
   }));
@@ -169,7 +169,7 @@ el("file").onchange = () => {
   }
   worker.onmessage = (e) => finish(e.data);
   worker.onerror = () => finish("Photo classification unavailable.");
-  setTimeout(() => finish("Photo classification unavailable."), 45000);
+  setTimeout(() => finish("Photo classification unavailable."), 180000);
   worker.postMessage(file);
 };
 reset();
